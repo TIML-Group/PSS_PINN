@@ -49,7 +49,10 @@ from pinn_model import FaultEncoder, RolloutController
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--ckpt', required=True)
-ap.add_argument('--head', required=True, help='oneshot head.pt')
+ap.add_argument('--head', default=None, help='oneshot head.pt')
+ap.add_argument('--teacher', action='store_true',
+                help='score the MLP+RK4 teacher itself (no head) with this same script')
+ap.add_argument('--teacher_no_vmask', action='store_true', help='teacher mode: call the teacher with vmask=None (no clearing-time knowledge)')
 ap.add_argument('--data', required=True)
 ap.add_argument('--base', default='ieee9_base.mat')
 ap.add_argument('--sys', default='ieee9_gov_simulink_data.mat')
@@ -158,9 +161,11 @@ model = RolloutController(S, enc, horizon=HORIZON_EFF, dt_roll=DT_ROLL_EFF,
                           dp_cell=A.get('dp_cell', 'lstm')).to(device)
 model.load_state_dict(ck['model']); model.eval()
 from oneshot_common import OneShotHead
-_hk = torch.load(args.head, map_location=device, weights_only=False)
-head = OneShotHead(hidden=_hk['args']['hidden'], layers=_hk['args']['layers']).to(device)
-head.load_state_dict(_hk['head']); head.eval()
+assert args.teacher != (args.head is not None), 'give exactly one of --head / --teacher'
+if not args.teacher:
+    _hk = torch.load(args.head, map_location=device, weights_only=False)
+    head = OneShotHead(hidden=_hk['args']['hidden'], layers=_hk['args']['layers']).to(device)
+    head.load_state_dict(_hk['head']); head.eval()
 # beta is restored by load_state_dict above. Forcing A['beta_min'] here would
 # evaluate the model with a sharper mask edge than it was trained and validated
 # with: beta anneals over the first 60% of the planned epochs, so a checkpoint
@@ -509,6 +514,7 @@ if args.cuda_graph:
 rng = np.random.default_rng(args.seed)
 tot = dict(n=0, need=0, resc_true=0, resc_model=0, ok_true=0, ok_n=0,
            agree=0, norm=0.0, resc_run=0, free_run=0, excluded=0)
+age_hit_r = [0]*len(AGE_BINS)
 age_hit_t = [0]*len(AGE_BINS); age_hit_m = [0]*len(AGE_BINS); age_n = [0]*len(AGE_BINS)
 plot_pool = {0: [], 1: [], 2: []}
 by_type = {}
@@ -530,12 +536,16 @@ while n_done < args.n:
     fut, vmask = fut.to(device), vmask.to(device)
 
     with torch.no_grad():
-        o = model(feat, x_meas, hard=True, ctrl=False, vmask=vmask)
-        _ctx, _ = OneShotHead.context(model, o, x_meas)
-        o['dP'] = head(_ctx)
+        if args.teacher:
+            o = model(feat, x_meas, hard=True, ctrl=True, vmask=None if args.teacher_no_vmask else vmask)
+        else:
+          o = model(feat, x_meas, hard=True, ctrl=False, vmask=vmask)
+          _ctx, _ = OneShotHead.context(model, o, x_meas)
+          o['dP'] = head(_ctx)
         # model-internal stat only (not used by the controller): roll the
         # one-shot dP through the model's own identified dynamics
-        o['w_ctrl'] = model.rollout(o['x0'], o['Yred'], o['Pset'], dP=o['dP'])
+        if not args.teacher:
+            o['w_ctrl'] = model.rollout(o['x0'], o['Yred'], o['Pset'], dP=o['dP'])
     dP = o['dP']
 
     tr_free, st_free = full_sim(ks, tk, None)
@@ -590,6 +600,7 @@ while n_done < args.n:
         m = nd & (ag >= b0) & (ag < b1)
         if m.sum():
             age_hit_t[i] += int(wt[m].sum()); age_hit_m[i] += int(wm[m].sum())
+            age_hit_r[i] += int(_wr[m].sum())
             age_n[i] += int(m.sum())
 
     n_done += bs
@@ -644,9 +655,9 @@ json.dump({'n_instants': tot['n'], 'n_need': tot['need'],
            'rescue_true_full_run': R(tot['resc_run'], tot['need']),
            'no_dp_full_run': R(tot['free_run'], tot['need']),
            'by_age': [{'lo': lo, 'hi': hi, 'n': n, 'true': R(h, n),
-                       'model': R(m, n)}
-                      for (lo, hi), h, m, n in
-                      zip(AGE_BINS, age_hit_t, age_hit_m, age_n)]},
+                       'model': R(m, n), 'full_run': R(r, n)}
+                      for (lo, hi), h, m, n, r in
+                      zip(AGE_BINS, age_hit_t, age_hit_m, age_n, age_hit_r)]},
           open(os.path.join(out_dir, 'verify_results.json'), 'w'), indent=1)
 
 # ── plots ────────────────────────────────────────────────────────────────────
