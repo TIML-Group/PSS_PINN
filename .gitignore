@@ -42,3 +42,6 @@ bus_9/v_*.txt
 
 # koopman-mpc baseline run outputs (agent-generated work products)
 bus_9/_koopman_out/
+
+# era-2 G1/G2-only rebuild dataset (31 GB, regenerable with run_g12.sh)
+era2_sched_pid/bus_30_g12/data_v2/

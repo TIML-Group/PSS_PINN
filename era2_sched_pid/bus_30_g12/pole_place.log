@@ -1,0 +1,55 @@
+open loop  post    : min decay -0.000  min zeta -0.073
+open loop  gen     : min decay -0.000  min zeta -0.073
+open loop  load_a1 : min decay -0.000  min zeta -0.059
+open loop  load_a2 : min decay -0.000  min zeta -0.078
+open loop  load_a3 : min decay -0.000  min zeta -0.047
+open loop  line    : min decay -0.000  min zeta -0.052
+seed post    : decay 0.112 zeta 0.009 J 1.02e+00
+  G1: Kp  220.95 Ki  235.59 Kd   0.01
+  G2: Kp   90.11 Ki    0.10 Kd   7.62
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+seed gen     : decay 0.105 zeta 0.008 J 1.55e+00
+  G1: Kp  136.86 Ki  644.17 Kd   0.01
+  G2: Kp  108.35 Ki   43.84 Kd   7.81
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+seed load_a1 : decay 0.111 zeta 0.009 J 1.02e+00
+  G1: Kp  221.42 Ki  236.29 Kd   0.01
+  G2: Kp   89.96 Ki    0.10 Kd   7.62
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+seed load_a2 : decay 0.110 zeta 0.009 J 1.02e+00
+  G1: Kp  221.80 Ki  237.76 Kd   0.01
+  G2: Kp   89.82 Ki    0.10 Kd   7.63
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+seed load_a3 : decay 0.109 zeta 0.009 J 1.02e+00
+  G1: Kp  221.97 Ki  239.84 Kd   0.01
+  G2: Kp   89.70 Ki    0.10 Kd   7.64
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+seed line    : decay 0.101 zeta 0.008 J 1.02e+00
+  G1: Kp  226.37 Ki  196.26 Kd   0.01
+  G2: Kp   90.63 Ki    0.10 Kd   7.24
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00
+GENERALIST: decay 0.101 zeta 0.008 J 1.04e+00
+  G1: Kp  217.78 Ki  238.47 Kd   0.01
+  G2: Kp   91.01 Ki   27.54 Kd   7.75
+  G3: Kp    0.00 Ki    0.00 Kd   0.00
+  G4: Kp    0.00 Ki    0.00 Kd   0.00
+  G5: Kp    0.00 Ki    0.00 Kd   0.00
+  G6: Kp    0.00 Ki    0.00 Kd   0.00

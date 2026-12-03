@@ -16,6 +16,7 @@ Writes cmp_era2/records.npz.
 """
 import json
 import os
+import sys
 
 import numpy as np
 import torch
@@ -26,7 +27,8 @@ from plant_v2 import LIMIT, NG
 
 CK = 'ident_ckpt_trunk/cls_learned_A.pt'
 LIBF = 'library_v23.json'
-OUT = 'cmp_era2'
+G12 = '--g12' in sys.argv          # condensers G3-G6 without PID (gains 0 -> P_set stays at Pm0 = 0)
+OUT = 'cmp_era2_g12' if G12 else 'cmp_era2'
 os.makedirs(OUT, exist_ok=True)
 
 md = np.load('data_v2/meta.npz')
@@ -34,6 +36,10 @@ WON = np.load('data_v2/ident_windows.npz')['on']
 LIB = json.load(open(LIBF))['entries']
 names = list(md['lib_names']); CFG = [n for n in names if n.startswith('R1')]
 G = {n: np.array(LIB[n]['gains']) for n in names}; g18 = G['R0']
+if G12:
+    for n in G:
+        G[n] = G[n].copy(); G[n][2:] = 0.0
+    g18 = G['R0']
 te = np.where(md['split'] == 3)[0]
 ty, loc, al, blk = md['y_type'][te], md['meta_loc'][te], md['meta_alpha'][te], md['block'][te]
 tf, tc = md['y_t_fault'][te], md['meta_t_clear'][te]

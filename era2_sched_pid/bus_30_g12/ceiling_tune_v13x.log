@@ -1,0 +1,26 @@
+start (pole placement): rates gen/load/line [0.75 1.   0.94]  J -0.7497
+gen   0  best J -0.8297  gen-best rates [0.83  1.    0.965]  sigma 0.473  (24 s)
+gen   5  best J -0.8596  gen-best rates [0.86  0.98  0.985]  sigma 0.706  (83 s)
+gen  10  best J -0.8596  gen-best rates [0.86  0.98  0.985]  sigma 0.870  (143 s)
+gen  15  best J -0.8596  gen-best rates [0.86  0.98  0.985]  sigma 0.741  (203 s)
+gen  20  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.695  (263 s)
+gen  25  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.640  (323 s)
+gen  30  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.649  (383 s)
+gen  35  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.656  (443 s)
+gen  40  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.569  (504 s)
+gen  45  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.510  (565 s)
+gen  50  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.473  (625 s)
+gen  55  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.408  (689 s)
+gen  60  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.366  (749 s)
+gen  65  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.313  (808 s)
+gen  70  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.262  (868 s)
+gen  75  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.264  (928 s)
+gen  79  best J -0.8597  gen-best rates [0.86  0.98  0.985]  sigma 0.286  (976 s)
+final tune-sample rates {'gen': np.float64(0.86), 'load': np.float64(0.98), 'line': np.float64(0.985)}
+gains
+ [[601.9  549.56   0.  ]
+ [783.24  23.32  87.18]
+ [  0.     0.     0.  ]
+ [  0.     0.     0.  ]
+ [  0.     0.     0.  ]
+ [  0.     0.     0.  ]]

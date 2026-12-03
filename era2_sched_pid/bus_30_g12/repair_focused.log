@@ -1,0 +1,22 @@
+focused (S36b): repairing ['R2_runback_G2']
+  gen  0: R2_runback_G2 J 0.001 viol 0.000  (109s)
+  gen  5: R2_runback_G2 J 0.001 viol 0.000  (277s)
+  gen 10: R2_runback_G2 J 0.001 viol 0.000  (443s)
+  gen 15: R2_runback_G2 J 0.001 viol 0.000  (610s)
+  gen 20: R2_runback_G2 J 0.001 viol 0.000  (777s)
+  gen 25: R2_runback_G2 J 0.001 viol 0.000  (944s)
+  gen 30: R2_runback_G2 J 0.001 viol 0.000  (1111s)
+  gen 35: R2_runback_G2 J 0.001 viol 0.000  (1278s)
+  gen 40: R2_runback_G2 J 0.001 viol 0.000  (1444s)
+  gen 45: R2_runback_G2 J 0.001 viol 0.000  (1611s)
+  gen 50: R2_runback_G2 J 0.001 viol 0.000  (1777s)
+  gen 55: R2_runback_G2 J 0.001 viol 0.000  (1944s)
+  gen 59: R2_runback_G2 J 0.001 viol 0.000  (2078s)
+  R2_runback_G2      rejected: L0: fails [] -> [], bump 0.000 -> 0.033, median 0.000e+00 -> 0.000e+00 (ref 0.000e+00), in-env 1.00 (ref 1.00) | L28: fails [] -> [], bump 0.000 -> 0.000, median 0.000e+00 -> 0.000e+00 (ref 0.000e+00), in-env 1.00 (ref 1.00)
+FINAL L = 0 ms: failing 3 {'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_runback_G1': ['rail>5%']}
+    with S36(a) R1d exemption: failing 3 {'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_runback_G1': ['rail>5%']}; bump max (non-R1d) 0.023; R1d transfer (disclosed) {'R1d_G1': 0.0, 'R1d_G2': 0.0}
+FINAL L = 28 ms: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}
+    with S36(a) R1d exemption: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}; bump max (non-R1d) 0.107; R1d transfer (disclosed) {'R1d_G1': 0.0, 'R1d_G2': 0.0}
+FINAL L = 57 ms: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}
+    with S36(a) R1d exemption: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}; bump max (non-R1d) 0.219; R1d transfer (disclosed) {'R1d_G1': 0.0, 'R1d_G2': 0.0}
+done (2163s)

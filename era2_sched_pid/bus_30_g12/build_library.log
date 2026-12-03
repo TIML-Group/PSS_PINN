@@ -1,0 +1,7 @@
+designed 62 entries in 20s; max J 2.27e+00
+verification pass 1: 18s
+fail 35: ['R1_line_1', 'R1_line_2', 'R1_line_3', 'R1_line_4', 'R1_line_5', 'R1_line_6', 'R1_line_7', 'R1_line_8', 'R1_line_10', 'R1_load_2', 'R1_load_3', 'R1_load_4', 'R1_load_5', 'R1_load_7', 'R1_load_8', 'R1_load_10', 'R1_load_12', 'R1_load_14', 'R1_load_15', 'R1_load_16', 'R1_load_17', 'R1_load_18', 'R1_load_19', 'R1_load_20', 'R1_load_21', 'R1_load_23', 'R1_load_24', 'R1_load_29', 'R1_runback_G1', 'R1_runback_G2', 'R1d_G1', 'R1d_G2', 'R2_line', 'R2_load', 'R2_runback_G1']
+no-improvement 0: []
+inactive 25
+STOP: 35 failing entries > cap 12 -- revisit targets (S23 stop rule)
+FINAL: fails 35 ['R1_line_1', 'R1_line_2', 'R1_line_3', 'R1_line_4', 'R1_line_5', 'R1_line_6', 'R1_line_7', 'R1_line_8', 'R1_line_10', 'R1_load_2', 'R1_load_3', 'R1_load_4', 'R1_load_5', 'R1_load_7', 'R1_load_8', 'R1_load_10', 'R1_load_12', 'R1_load_14', 'R1_load_15', 'R1_load_16', 'R1_load_17', 'R1_load_18', 'R1_load_19', 'R1_load_20', 'R1_load_21', 'R1_load_23', 'R1_load_24', 'R1_load_29', 'R1_runback_G1', 'R1_runback_G2', 'R1d_G1', 'R1d_G2', 'R2_line', 'R2_load', 'R2_runback_G1'] | no-improvement 0 [] | repaired [] | 55s

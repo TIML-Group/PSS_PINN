@@ -1,0 +1,34 @@
+failing at the acceptance states: ['R1_line_6', 'R1_line_10', 'R1_load_24', 'R1_load_30', 'R1_runback_G1', 'R1d_G1', 'R2_line', 'R2_runback_G1']
+stage A (R1/R1d): repairing ['R1_line_6', 'R1_line_10', 'R1_load_24', 'R1_load_30', 'R1_runback_G1', 'R1d_G1']
+  gen  0: R1_line_6 J 1.118 viol 0.000  R1_line_10 J 1.129 viol 0.000  R1_load_24 J 1.065 viol 0.000  R1_load_30 J 1.100 viol 0.000  R1_runback_G1 J 571.643 viol 5.706  R1d_G1 J 48236.688 viol 482.355  (378s)
+  gen  5: R1_line_6 J 1.117 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.087 viol 0.000  R1_runback_G1 J 564.230 viol 5.632  R1d_G1 J 48236.677 viol 482.355  (611s)
+  gen 10: R1_line_6 J 1.116 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.086 viol 0.000  R1_runback_G1 J 561.840 viol 5.608  R1d_G1 J 48236.677 viol 482.355  (838s)
+  gen 15: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.086 viol 0.000  R1_runback_G1 J 561.533 viol 5.605  R1d_G1 J 48236.676 viol 482.355  (1083s)
+  gen 20: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.086 viol 0.000  R1_runback_G1 J 561.533 viol 5.605  R1d_G1 J 48236.676 viol 482.355  (1318s)
+  gen 25: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.086 viol 0.000  R1_runback_G1 J 561.097 viol 5.600  R1d_G1 J 48236.676 viol 482.355  (1591s)
+  gen 30: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.086 viol 0.000  R1_runback_G1 J 561.074 viol 5.600  R1d_G1 J 48236.676 viol 482.355  (1777s)
+  gen 35: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.085 viol 0.000  R1_runback_G1 J 561.006 viol 5.599  R1d_G1 J 48236.676 viol 482.355  (1938s)
+  gen 39: R1_line_6 J 1.115 viol 0.000  R1_line_10 J 1.097 viol 0.000  R1_load_24 J 1.040 viol 0.000  R1_load_30 J 1.085 viol 0.000  R1_runback_G1 J 560.939 viol 5.599  R1d_G1 J 48236.676 viol 482.355  (2067s)
+  R1_line_6          ACCEPTED: L0: fails [] -> [], bump 0.000 -> 0.000, median 1.151e-03 -> 1.154e-03 (ref 1.171e-03), in-env 1.00 (ref 1.00) | L28: fails ['worse_than_reference'] -> [], bump 0.000 -> 0.000, median 1.172e-03 -> 1.169e-03 (ref 1.171e-03), in-env 1.00 (ref 1.00)
+  R1_line_10         ACCEPTED: L0: fails [] -> [], bump 0.000 -> 0.000, median 2.347e-03 -> 2.264e-03 (ref 2.408e-03), in-env 1.00 (ref 0.96) | L28: fails ['envelope_loss x3'] -> [], bump 0.000 -> 0.000, median 2.395e-03 -> 2.284e-03 (ref 2.408e-03), in-env 1.00 (ref 0.96)
+  R1_load_24         rejected: L0: fails [] -> ['worse_than_reference'], bump 0.000 -> 0.000, median 1.224e-03 -> 1.225e-03 (ref 1.225e-03), in-env 1.00 (ref 1.00) | L28: fails ['worse_than_reference'] -> ['worse_than_reference'], bump 0.000 -> 0.000, median 1.225e-03 -> 1.225e-03 (ref 1.225e-03), in-env 1.00 (ref 1.00)
+  R1_load_30         ACCEPTED: L0: fails [] -> [], bump 0.000 -> 0.000, median 1.116e-03 -> 1.089e-03 (ref 1.118e-03), in-env 1.00 (ref 1.00) | L28: fails ['worse_than_reference'] -> [], bump 0.000 -> 0.000, median 1.119e-03 -> 1.089e-03 (ref 1.118e-03), in-env 1.00 (ref 1.00)
+  R1_runback_G1      rejected: L0: fails ['rail>5%'] -> ['envelope_loss x3', 'rail>5%'], bump 0.000 -> 0.000, median 1.665e-03 -> 1.587e-03 (ref 1.665e-03), in-env 0.77 (ref 0.78) | L28: fails ['rail>5%'] -> ['envelope_loss x3', 'rail>5%'], bump 0.000 -> 0.000, median 1.665e-03 -> 1.583e-03 (ref 1.665e-03), in-env 0.77 (ref 0.78)
+  R1d_G1             rejected: L0: fails ['rail>5%'] -> ['rail>5%'], bump 0.000 -> 0.000, median 1.292e-01 -> 1.292e-01 (ref 1.292e-01), in-env 0.00 (ref 0.00) | L28: fails ['rail>5%'] -> ['rail>5%'], bump 0.000 -> 0.000, median 1.292e-01 -> 1.292e-01 (ref 1.292e-01), in-env 0.00 (ref 0.00)
+R2 entries failing after stage A: ['R2_line', 'R2_runback_G1']
+stage B (R2): repairing ['R2_line', 'R2_runback_G1']
+  gen  0: R2_line J 2.447 viol 0.014  R2_runback_G1 J 578.711 viol 5.764  (2263s)
+  gen  5: R2_line J 1.849 viol 0.010  R2_runback_G1 J 577.552 viol 5.753  (2426s)
+  gen 10: R2_line J 1.785 viol 0.010  R2_runback_G1 J 577.375 viol 5.753  (2589s)
+  gen 15: R2_line J 1.765 viol 0.010  R2_runback_G1 J 577.375 viol 5.753  (2751s)
+  gen 20: R2_line J 1.765 viol 0.010  R2_runback_G1 J 575.425 viol 5.735  (2913s)
+  gen 25: R2_line J 1.765 viol 0.010  R2_runback_G1 J 572.722 viol 5.710  (3075s)
+  gen 30: R2_line J 1.765 viol 0.010  R2_runback_G1 J 566.575 viol 5.647  (3237s)
+  gen 35: R2_line J 1.765 viol 0.010  R2_runback_G1 J 565.936 viol 5.639  (3399s)
+  gen 39: R2_line J 1.763 viol 0.010  R2_runback_G1 J 565.693 viol 5.638  (3528s)
+  R2_line            rejected: L0: fails [] -> ['envelope_loss x1'], bump 0.023 -> 0.000, median 0.000e+00 -> 0.000e+00 (ref 0.000e+00), in-env 0.97 (ref 0.97) | L28: fails ['bump>0.05'] -> [], bump 0.107 -> 0.000, median 0.000e+00 -> 0.000e+00 (ref 0.000e+00), in-env 0.97 (ref 0.97)
+  R2_runback_G1      rejected: L0: fails ['rail>5%'] -> ['envelope_loss x1', 'rail>5%'], bump 0.000 -> 0.000, median 2.237e+00 -> 1.358e+00 (ref 2.237e+00), in-env 0.78 (ref 0.78) | L28: fails ['rail>5%'] -> ['envelope_loss x1', 'rail>5%'], bump 0.000 -> 0.000, median 2.237e+00 -> 1.358e+00 (ref 2.237e+00), in-env 0.78 (ref 0.78)
+FINAL L = 0 ms: failing 3 {'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_runback_G1': ['rail>5%']}; bump max 0.023
+FINAL L = 28 ms: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}; bump max 0.107
+FINAL L = 57 ms: failing 5 {'R1_load_24': ['worse_than_reference'], 'R1_runback_G1': ['rail>5%'], 'R1d_G1': ['rail>5%'], 'R2_line': ['bump>0.05'], 'R2_runback_G1': ['rail>5%']}; bump max 0.219
+done (3613s)

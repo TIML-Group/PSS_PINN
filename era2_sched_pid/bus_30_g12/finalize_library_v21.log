@@ -1,0 +1,12 @@
+R1_load_2 fallback -> [] gap 0.0 rail 0.0
+R1_load_4 fallback -> [] gap 0.0 rail 0.0
+R1_load_8 fallback -> [] gap 0.0 rail 0.0
+R1_load_12 fallback -> [] gap 0.0 rail 0.0
+R1_load_15 fallback -> [] gap 0.0 rail 0.0
+R1_load_17 fallback -> [] gap 0.0 rail 0.0
+R1_load_21 fallback -> [] gap 0.0 rail 0.0
+R1_runback_G1 fallback -> ['rail>5%'] gap 0.0 rail 0.5273333333333333
+R1d_G1 fallback -> ['rail>5%'] gap 0.0 rail 0.9997333333333334
+R2_line fallback -> [] gap 0.0 rail 0.012
+R2_load fallback -> [] gap 0.0 rail 0.023733333333333335
+R2_runback_G1 fallback -> ['rail>5%'] gap 0.0 rail 0.5273333333333333

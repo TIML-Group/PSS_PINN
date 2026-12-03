@@ -39,6 +39,7 @@ ap.add_argument('--t_wd', type=float, default=1.0)
 ap.add_argument('--gen_ramp', type=float, default=0.2)
 ap.add_argument('--batch', type=int, default=200)
 ap.add_argument('--max_n', type=int, default=0)
+ap.add_argument('--ids', type=int, nargs='*', default=None, help='positions in the test list; saves per-step traces')
 ap.add_argument('--out', required=True)
 args = ap.parse_args()
 os.makedirs(args.out, exist_ok=True)
@@ -64,6 +65,8 @@ md = np.load(os.path.join(E2, 'data_v2', 'meta.npz'))
 te = np.where(md['split'] == 3)[0]
 if args.max_n:
     te = te[:args.max_n]
+if args.ids:
+    te = te[np.asarray(args.ids)]
 ty, loc, al, blk = md['y_type'][te], md['meta_loc'][te], md['meta_alpha'][te], md['block'][te]
 tf, tc = md['y_t_fault'][te], md['meta_t_clear'][te]
 SC = [dict(type={1: 'gen', 2: 'load', 3: 'line'}[int(ty[i])], loc=int(loc[i]), alpha=float(al[i]), t_fault=float(tf[i]),
@@ -112,6 +115,7 @@ def run_batch(ix, rs):
     cmd = torch.zeros(n, device=dev); ref = torch.zeros(n, device=dev); pmd = torch.zeros(n, device=dev)
     ref0 = torch.zeros(n, device=dev); pmd0 = torch.zeros(n, device=dev)
     Pm0 = S.Pm0.to(torch.float32); invR = S.invR.to(torch.float32)
+    tr = {'w_ctl': [], 'w_free': [], 'dP': []}
     for i in range(N_STEPS):
         tm = i * H + H / 2
         due = np.where(nxt <= tm)[0]
@@ -169,9 +173,14 @@ def run_batch(ix, rs):
             pp = torch.where(pm_ok, (xx[:, 2 * NG:] - Pm0).abs(), torch.zeros_like(dd)).amax(1)
             rf.copy_(torch.where(post, torch.maximum(rf, rr), rf)); pm.copy_(torch.where(post, torch.maximum(pm, pp), pm))
         cmd = torch.where(post, torch.maximum(cmd, dPa.abs().amax(1)), cmd)
+        if args.ids:
+            for xx, kk in ((x, 'w_ctl'), (free[:, i + 1], 'w_free')):
+                tr[kk].append(torch.where(own & post.view(n, 1), torch.zeros_like(xx[:, NG:2 * NG]), xx[:, NG:2 * NG] - 1).cpu().numpy())
+            tr['dP'].append(dPa.cpu().numpy())
     g = lambda v: v.cpu().numpy()
     return dict(pk_f=g(pk_f), pk_r=g(pk_r), pk_f0=g(pk_f0), pk_r0=g(pk_r0), cmd=g(cmd), ref=g(ref), ref0=g(ref0),
-                pm_dev=g(pmd), pm_dev0=g(pmd0), n_dec=n_dec)
+                pm_dev=g(pmd), pm_dev0=g(pmd0), n_dec=n_dec,
+                **({k: np.stack(v, 1) for k, v in tr.items()} if args.ids else {}))
 
 
 rec = {}
