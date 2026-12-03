@@ -1,0 +1,29 @@
+{
+ "args": {
+  "out": "oneshot_dp30/cl_l3",
+  "cache": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\cl_cache\\cache.pt",
+  "init": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "lam": 3.0,
+  "epochs": 20,
+  "lr": 0.0003,
+  "batch": 128,
+  "t_wd": 1.0,
+  "post": 1.5,
+  "seed": 0,
+  "check_single": false,
+  "max_batches": 0
+ },
+ "best_epoch": 19,
+ "init_val": {
+  "rescue": 0.5930435061454773,
+  "harmed": 0,
+  "score": 0.5930435061454773
+ },
+ "best_val": {
+  "epoch": 19,
+  "loss": 0.373216795468969,
+  "rescue": 0.8539130687713623,
+  "harmed": 0,
+  "score": 0.8539130687713623
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "args": {
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "mode": "single",
+  "period": 0.05,
+  "split": "test",
+  "n": 2048,
+  "seed": 11,
+  "batch": 256,
+  "rule": "replace",
+  "gen_ramp": 0.2,
+  "policy": null,
+  "t_wd": 1.0,
+  "noise_k": 3.0,
+  "out": "oneshot_dp30/scoring_x/rob_single_n3"
+ },
+ "seconds": 98.63297271728516,
+ "scoring_std": {
+  "needy": 335,
+  "in_window": 0.7492537313432835,
+  "end_of_run": 0.7104477611940299,
+  "harmed": 8,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.54,
+    0.5,
+    150
+   ],
+   "load": [
+    0.918918918918919,
+    0.8810810810810811,
+    185
+   ]
+  }
+ },
+ "scoring_x": {
+  "needy": 335,
+  "in_window": 0.7492537313432835,
+  "end_of_run": 0.7134328358208956,
+  "harmed": 8,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.54,
+    0.5066666666666667,
+    150
+   ],
+   "load": [
+    0.918918918918919,
+    0.8810810810810811,
+    185
+   ]
+  }
+ },
+ "mean_decisions_needy": 1.0,
+ "effort_needy": {
+  "int_dP_dt_pu_s": 0.9309158325195312,
+  "peak_dP_pu": 0.5524178147315979
+ },
+ "effort_healthy": {
+  "int_dP_dt_pu_s": 0.08017227053642273,
+  "peak_dP_pu": 0.05316293239593506
+ },
+ "effort_all": {
+  "int_dP_dt_pu_s": 0.21809956431388855,
+  "peak_dP_pu": 0.15000180900096893
+ }
+}

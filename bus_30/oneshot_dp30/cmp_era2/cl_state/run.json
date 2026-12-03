@@ -1,0 +1,16 @@
+{
+ "args": {
+  "ctrl": "cl",
+  "meas": "state",
+  "policy": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\cl_l3\\policy.pt",
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "L": 0.028,
+  "period": 0.05,
+  "t_wd": 1.0,
+  "gen_ramp": 0.2,
+  "batch": 200,
+  "max_n": 0,
+  "out": "oneshot_dp30/cmp_era2/cl_state"
+ },
+ "seconds": 89.55789351463318
+}

@@ -1,0 +1,64 @@
+Device: cuda
+Loaded C:\Users\rnoor\Documents\PSS_PINN\bus_30\case30_fullmlp_ctrl\refined\best.pt: epoch 170, window 277.0 ms, mask beta 32.4 ms (from checkpoint), dP head 'cascade', encoder 'mlp', dP cell 'mlp'
+Split from checkpoint: 9000 train / 500 val / 500 test   | feature normalisation: from checkpoint
+  256/2048  [15s]
+  512/2048  [29s]
+  768/2048  [44s]
+  1024/2048  [58s]
+  1280/2048  [73s]
+  1536/2048  [88s]
+  1792/2048  [102s]
+  2048/2048  [118s]
+{
+ "args": {
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "mode": "state",
+  "period": 0.05,
+  "split": "test",
+  "n": 2048,
+  "seed": 11,
+  "batch": 256,
+  "gen_ramp": 0.2,
+  "out": "oneshot_dp30/scoring_x/redecide_state"
+ },
+ "seconds": 117.69825530052185,
+ "scoring_std": {
+  "needy": 335,
+  "in_window": 0.6597014925373135,
+  "end_of_run": 0.6298507462686567,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.31333333333333335,
+    0.24666666666666667,
+    150
+   ],
+   "load": [
+    0.9405405405405406,
+    0.9405405405405406,
+    185
+   ]
+  }
+ },
+ "scoring_x": {
+  "needy": 335,
+  "in_window": 0.6597014925373135,
+  "end_of_run": 0.6358208955223881,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.31333333333333335,
+    0.26,
+    150
+   ],
+   "load": [
+    0.9405405405405406,
+    0.9405405405405406,
+    185
+   ]
+  }
+ },
+ "mean_decisions_needy": 34.940298507462686
+}

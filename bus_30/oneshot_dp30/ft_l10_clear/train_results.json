@@ -1,0 +1,33 @@
+{
+ "args": {
+  "out": "oneshot_dp30/ft_l10_clear",
+  "init": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "windows": [
+   "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\teacher_targets_novmask\\targets_s7.npz",
+   "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\teacher_targets_novmask\\targets_s8.npz"
+  ],
+  "lam": 10.0,
+  "loss_mask": "clear",
+  "epochs": 60,
+  "lr": 0.0001,
+  "batch": 1024,
+  "patience": 15,
+  "seed": 0
+ },
+ "best_epoch": 59,
+ "init_val": {
+  "obj": 1.3136901513934136,
+  "norm2": 0.10773542803525925,
+  "env": 0.12059547233581543,
+  "rescue_model": 0.8971428275108337,
+  "mean_dP": 0.16304786503314972
+ },
+ "best_val": {
+  "epoch": 59,
+  "obj": 1.1168301992416383,
+  "norm2": 0.14646079528331757,
+  "env": 0.09703694039583206,
+  "rescue_model": 0.9085714221000671,
+  "mean_dP": 0.2043338119983673
+ }
+}

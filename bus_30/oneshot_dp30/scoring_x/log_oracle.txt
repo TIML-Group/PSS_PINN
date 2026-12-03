@@ -1,0 +1,36 @@
+Device: cuda
+Loaded C:\Users\rnoor\Documents\PSS_PINN\bus_30\case30_fullmlp_ctrl\refined\best.pt: epoch 170, window 277.0 ms, mask beta 32.4 ms (from checkpoint), dP head 'cascade', encoder 'mlp', dP cell 'mlp'
+Split from checkpoint: 9000 train / 500 val / 500 test   | feature normalisation: from checkpoint
+335 needy cases
+  168/335  [1432s]  batch win 0.887 run 0.887
+  335/335  [2637s]  batch win 0.904 run 0.904
+{
+ "args": {
+  "records": "oneshot_dp30/scoring_x/rob_cl_state/records.npz",
+  "out": "oneshot_dp30/scoring_x/oracle",
+  "iters": 200,
+  "lr": 0.05,
+  "inits": [
+   0.0,
+   1.5
+  ],
+  "batch": 168,
+  "dp_max": 1.0,
+  "only_gen": false,
+  "max_cases": 0
+ },
+ "n": 335,
+ "seconds": 2636.5497460365295,
+ "in_window": 0.8955223880597015,
+ "end_of_run": 0.8955223880597015,
+ "gen": {
+  "n": 150,
+  "in_window": 0.7733333333333333,
+  "end_of_run": 0.7733333333333333
+ },
+ "load": {
+  "n": 185,
+  "in_window": 0.9945945945945946,
+  "end_of_run": 0.9945945945945946
+ }
+}

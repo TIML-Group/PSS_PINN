@@ -1,0 +1,80 @@
+Device: cuda
+Loaded C:\Users\rnoor\Documents\PSS_PINN\bus_30\case30_fullmlp_ctrl\refined\best.pt: epoch 170, window 277.0 ms, mask beta 32.4 ms (from checkpoint), dP head 'cascade', encoder 'mlp', dP cell 'mlp'
+Split from checkpoint: 9000 train / 500 val / 500 test   | feature normalisation: from checkpoint
+  256/2048  [10s]
+  512/2048  [20s]
+  768/2048  [30s]
+  1024/2048  [39s]
+  1280/2048  [52s]
+  1536/2048  [64s]
+  1792/2048  [77s]
+  2048/2048  [90s]
+{
+ "args": {
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "mode": "single",
+  "period": 0.05,
+  "split": "test",
+  "n": 2048,
+  "seed": 11,
+  "batch": 256,
+  "rule": "replace",
+  "gen_ramp": 0.2,
+  "policy": null,
+  "t_wd": 1.0,
+  "noise_k": 0.0,
+  "out": "oneshot_dp30/scoring_x/rob_single"
+ },
+ "seconds": 89.88040804862976,
+ "scoring_std": {
+  "needy": 335,
+  "in_window": 0.8119402985074626,
+  "end_of_run": 0.7671641791044777,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.64,
+    0.5933333333333334,
+    150
+   ],
+   "load": [
+    0.9513513513513514,
+    0.9081081081081082,
+    185
+   ]
+  }
+ },
+ "scoring_x": {
+  "needy": 335,
+  "in_window": 0.8119402985074626,
+  "end_of_run": 0.7671641791044777,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.64,
+    0.5933333333333334,
+    150
+   ],
+   "load": [
+    0.9513513513513514,
+    0.9081081081081082,
+    185
+   ]
+  }
+ },
+ "mean_decisions_needy": 1.0,
+ "effort_needy": {
+  "int_dP_dt_pu_s": 0.9713952541351318,
+  "peak_dP_pu": 0.5776802897453308
+ },
+ "effort_healthy": {
+  "int_dP_dt_pu_s": 0.04448554664850235,
+  "peak_dP_pu": 0.036394257098436356
+ },
+ "effort_all": {
+  "int_dP_dt_pu_s": 0.1997414082288742,
+  "peak_dP_pu": 0.14130832254886627
+ }
+}

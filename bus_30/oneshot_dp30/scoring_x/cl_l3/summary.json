@@ -1,0 +1,56 @@
+{
+ "args": {
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "mode": "state",
+  "period": 0.05,
+  "split": "test",
+  "n": 2048,
+  "seed": 11,
+  "batch": 256,
+  "rule": "replace",
+  "gen_ramp": 0.2,
+  "policy": "oneshot_dp30/cl_l3/policy.pt",
+  "t_wd": 1.0,
+  "out": "oneshot_dp30/scoring_x/cl_l3"
+ },
+ "seconds": 63.61966323852539,
+ "scoring_std": {
+  "needy": 335,
+  "in_window": 0.9014925373134328,
+  "end_of_run": 0.8955223880597015,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.7866666666666666,
+    0.7733333333333333,
+    150
+   ],
+   "load": [
+    0.9945945945945946,
+    0.9945945945945946,
+    185
+   ]
+  }
+ },
+ "scoring_x": {
+  "needy": 335,
+  "in_window": 0.9014925373134328,
+  "end_of_run": 0.8955223880597015,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.7866666666666666,
+    0.7733333333333333,
+    150
+   ],
+   "load": [
+    0.9945945945945946,
+    0.9945945945945946,
+    185
+   ]
+  }
+ },
+ "mean_decisions_needy": 55.940298507462686
+}

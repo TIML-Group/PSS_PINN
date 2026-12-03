@@ -296,6 +296,24 @@ def peaks_from(traj, tk, valid_t):
     return torch.where(m_win, d, neg).amax(1), torch.where(m_run, d, neg).amax(1)
 
 
+def excl_traj(traj, ks):
+    """Era-2 §15 'excluded' scoring on the SAME traces: for generator-fault
+    scenarios the faulted unit's own speed is outside the judged envelope from
+    t_fault on (deviation set to 0). Other types unchanged."""
+    out = traj.clone()
+    T = traj.shape[1]
+    ti = torch.arange(T, device=device).float() * args.dt_true
+    for j, k in enumerate(np.asarray(ks)):
+        if y_type[k] == 1:
+            out[j, ti >= float(t_fault[k]), int(meta_loc[k])] = 1.0
+    return out
+
+
+rec = {q: [] for q in ('ks', 'tk', 'typ', 'loc', 'alpha', 'active', 'need', 'win', 'run',
+                       'healthy', 'harm', 'need_x', 'win_x', 'run_x', 'healthy_x', 'harm_x',
+                       'free_run_x', 'dP', 'sat')}
+
+
 # ── run ──────────────────────────────────────────────────────────────────────
 if args.cuda_graph:
     _n_steps = int(round(float(t_grid[-1]) / args.dt_true))
@@ -419,9 +437,25 @@ while n_done < args.n:
             sat[nd],
         ], axis=1))
 
+    # excluded scoring (era-2 §15) on the same traces + per-instant record
+    fx_t, fx_run = peaks_from(excl_traj(tr_free, ks), tk, valid_t)
+    cx_t, cx_run = peaks_from(excl_traj(tr_ctrl, ks), tk, valid_t)
+    need_x = (fx_t > model.limit) & reach
+    healthy_x = (fx_t >= 0) & (fx_t <= model.limit)
+    C = lambda v: v.cpu().numpy() if torch.is_tensor(v) else np.asarray(v)
+    for q, v in (('ks', ks), ('tk', tk), ('typ', y_type[ks]), ('loc', meta_loc[ks]),
+                 ('alpha', meta_alpha[ks]), ('active', b['active']), ('need', need),
+                 ('win', win_t), ('run', pk_ctrl_run <= model.limit), ('healthy', healthy),
+                 ('harm', healthy & (pk_ctrl_t > model.limit)), ('need_x', need_x),
+                 ('win_x', cx_t <= model.limit), ('run_x', cx_run <= model.limit),
+                 ('healthy_x', healthy_x), ('harm_x', healthy_x & (cx_t > model.limit)),
+                 ('free_run_x', fx_run <= model.limit), ('dP', dP),
+                 ('sat', dP.abs().amax(dim=1) / model.dp_max)):
+        rec[q].append(C(v))
     n_done += bs
     print(f"\r  {n_done}/{args.n}", end='', flush=True)
 print()
+np.savez_compressed(os.path.join(out_dir, 'records.npz'), **{q: np.concatenate(v) for q, v in rec.items()})
 
 R = lambda a, b: (a / b if b else float('nan'))
 mean = lambda L: float(torch.cat(L).mean()) if sum(len(x) for x in L) else float('nan')

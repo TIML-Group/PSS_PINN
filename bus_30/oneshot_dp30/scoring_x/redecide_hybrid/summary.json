@@ -1,0 +1,54 @@
+{
+ "args": {
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
+  "mode": "hybrid",
+  "period": 0.05,
+  "split": "test",
+  "n": 2048,
+  "seed": 11,
+  "batch": 256,
+  "rule": "replace",
+  "gen_ramp": 0.2,
+  "out": "oneshot_dp30/scoring_x/redecide_hybrid"
+ },
+ "seconds": 85.69457578659058,
+ "scoring_std": {
+  "needy": 335,
+  "in_window": 0.5940298507462687,
+  "end_of_run": 0.5761194029850746,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.25333333333333335,
+    0.22666666666666666,
+    150
+   ],
+   "load": [
+    0.8702702702702703,
+    0.8594594594594595,
+    185
+   ]
+  }
+ },
+ "scoring_x": {
+  "needy": 335,
+  "in_window": 0.5940298507462687,
+  "end_of_run": 0.5761194029850746,
+  "harmed": 0,
+  "healthy": 1408,
+  "by_type": {
+   "gen": [
+    0.25333333333333335,
+    0.22666666666666666,
+    150
+   ],
+   "load": [
+    0.8702702702702703,
+    0.8594594594594595,
+    185
+   ]
+  }
+ },
+ "mean_decisions_needy": 34.940298507462686
+}

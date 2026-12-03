@@ -1,0 +1,102 @@
+{
+ "split": "val",
+ "n_instants": 2048,
+ "n_need": 339,
+ "rescue_true": 0.8407079646017699,
+ "rescue_model": 0.9144542772861357,
+ "agreement": 0.9203539823008849,
+ "ok_true": 0.9525483304042179,
+ "harmed": 0,
+ "healthy": 1427,
+ "mean_dP": 0.1956176459789276,
+ "mean_dP_need": 0.7489426136016846,
+ "mean_dP_quiet": 0.08585923910140991,
+ "dp_hold": "clear",
+ "dp_ramp": 0.0,
+ "dp_policy": "typed",
+ "gen_ramp": 0.2,
+ "load_pulse_k": 0.0,
+ "load_pulse_s": 0.2,
+ "by_type_full_run": {
+  "gen": {
+   "n": 164,
+   "true": 0.6463414634146342
+  },
+  "load": {
+   "n": 172,
+   "true": 0.6686046511627907
+  },
+  "line": {
+   "n": 3,
+   "true": 0.0
+  }
+ },
+ "excluded_no_active_fault": 6,
+ "rescue_true_full_run": 0.6519174041297935,
+ "no_dp_full_run": 0.0,
+ "by_type": {
+  "gen": {
+   "n": 164,
+   "true": 0.7012195121951219
+  },
+  "load": {
+   "n": 172,
+   "true": 0.9825581395348837
+  },
+  "line": {
+   "n": 3,
+   "true": 0.3333333333333333
+  }
+ },
+ "by_age": [
+  {
+   "lo": 0.0,
+   "hi": 0.05,
+   "n": 72,
+   "true": 0.7777777777777778,
+   "model": 0.875,
+   "full_run": 0.625
+  },
+  {
+   "lo": 0.05,
+   "hi": 0.1,
+   "n": 79,
+   "true": 0.9240506329113924,
+   "model": 0.9240506329113924,
+   "full_run": 0.7341772151898734
+  },
+  {
+   "lo": 0.1,
+   "hi": 0.2,
+   "n": 145,
+   "true": 0.8206896551724138,
+   "model": 0.9241379310344827,
+   "full_run": 0.6689655172413793
+  },
+  {
+   "lo": 0.2,
+   "hi": 0.5,
+   "n": 29,
+   "true": 0.8275862068965517,
+   "model": 0.9655172413793104,
+   "full_run": 0.4827586206896552
+  },
+  {
+   "lo": 0.5,
+   "hi": 1000000000.0,
+   "n": 14,
+   "true": 0.9285714285714286,
+   "model": 0.8571428571428571,
+   "full_run": 0.5
+  }
+ ],
+ "head": "oneshot_dp30/ft_l10_clear/head.pt",
+ "teacher_no_vmask": false,
+ "p_fail_calibration": {
+  "n": 1138,
+  "mean_p_fail": 0.07698716173067335,
+  "true_failure_rate": 0.04745166959578207,
+  "model_failure_rate": 0.026362038664323375,
+  "model_failure_rate_at_tgt": 0.06854130052724078
+ }
+}

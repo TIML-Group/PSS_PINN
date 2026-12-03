@@ -1,0 +1,112 @@
+C:\Users\rnoor\Documents\PSS_PINN\bus_30\oneshot_dp30\verify_oneshot30.py:142: UserWarning: Casting complex values to real discards the imaginary part (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\aten\src\ATen\native\Copy.cpp:308.)
+  traj[:, i + 1] = x[:, NG:2 * NG]; states[:, i + 1] = x
+Device: cuda
+Loaded case30_fullmlp_ctrl/refined/best.pt: epoch 170, window 277.0 ms, mask beta 32.4 ms (from checkpoint), dP head 'cascade', encoder 'mlp', dP cell 'mlp'
+Split from checkpoint: 9000 train / 500 val / 500 test   | feature normalisation: from checkpoint
+ONE-SHOT head: oneshot_dp30/run_novmask/head.pt
+Split 'test': 500 scenarios  (gen 156, load 156, line 188)
+CUDA graph: 1600 RK4 steps/batch captured
+instants loaded: 4096 from compare_out_own_s42/instants.json
+  256/2048  512/2048  768/2048  1024/2048  1280/2048  1536/2048  1792/2048  2048/2048
+
+======================================================================
+TRUE-DYNAMICS VERIFICATION  (test split, 2048 instants)
+======================================================================
+  cases needing rescue (true dynamics) : 335
+  excluded, no fault active at decision: 2  (0.6% of otherwise-needy cases -- nothing for dP to act on)
+  rescue rate, TRUE dynamics           : 0.8119
+  rescue rate, model's own rollout     : 0.9254
+  the two agree on                     : 86.3% of cases
+  overall ok (true, actionable)        : 0.9402
+  rescue by type (true)                : gen 0.640(n=150)  load 0.951(n=185)  line nan(n=0)
+
+  HARMED: healthy without dP, pushed out by it: 0 of 1408 (0.00%)
+
+  judged to END OF RUN (through clearing and ring-down):
+    with dP                            : 0.7672
+    without dP                         : 0.0000
+  dP held until: clear
+  mean ||dP||                          : 0.1454 pu  (needing rescue 0.5777, not needing 0.0609)
+
+  rescue by fault age (true)  0-50ms:0.83(n=71)  50-100ms:0.84(n=75)  100-200ms:0.79(n=146)  200-500ms:0.73(n=26)  500-9999ms:0.88(n=17)
+  rescue by fault age (model) 0-50ms:0.96(n=71)  50-100ms:0.97(n=75)  100-200ms:0.91(n=146)  200-500ms:0.96(n=26)  500-9999ms:0.65(n=17)
+
+----------------------------------------------------------------------
+WHERE DO THE MISSES LIVE?  (335 needy cases, true dynamics)
+----------------------------------------------------------------------
+  type  alpha            n  rescued  mean|dP|  at rail  miss@rail  miss spare
+  gen   0.10-0.30        8    1.000    0.5012     0.0%          0           0
+  gen   0.30-0.50       34    0.794    0.6127     0.0%          0           7
+  gen   0.50-0.70       33    0.576    0.9243     3.0%          0          14
+  gen   0.70-0.90       42    0.548    1.1070    76.2%         19           0
+  gen   0.90-1.01       33    0.576    0.7242    42.4%         14           0
+  gen   ALL            150    0.640    0.8382    31.3%         33          21
+  load  0.30-0.50       26    1.000    0.2235     0.0%          0           0
+  load  0.50-0.70       65    0.985    0.2949     0.0%          0           1
+  load  0.70-0.90       66    0.955    0.4442     0.0%          0           3
+  load  0.90-1.01       28    0.821    0.4817     0.0%          0           5
+  load  ALL            185    0.951    0.3664     0.0%          0           9
+
+  GENERATOR TRIPS: 54 of 150 needy cases missed (rescue 0.6400)
+    dP at the rail (>=0.95 of dp_max):   33  (61.1%)  -> actuator-limited
+    authority to spare                   :   21  (38.9%)  -> head under-corrects
+    mean true alpha: misses 0.731  vs  rescued 0.622
+    -> MIXED: neither cause dominates; both are live.
+
+----------------------------------------------------------------------
+IS p_fail CALIBRATED?  (reachable instants; p_fail is what the control
+loss minimises, so its reliability is the loss's reliability)
+----------------------------------------------------------------------
+
+  ALL REACHABLE  (n = 1054)
+    p_fail bin          n   mean p  model@tgt  model@limit  actual TRUE
+    0.00-0.05         895    0.004      0.000        0.000        0.013
+    0.05-0.10          38    0.069      0.000        0.000        0.132
+    0.10-0.20          22    0.150      0.000        0.000        0.182
+    0.20-0.30          17    0.251      0.000        0.000        0.059
+    0.30-0.50          11    0.368      0.000        0.000        0.182
+    0.50-0.70           9    0.603      1.000        0.000        0.444
+    0.70-0.90          13    0.813      1.000        0.000        0.077
+    0.90-0.95           7    0.927      1.000        0.000        0.714
+    0.95-1.00          42    0.989      1.000        0.619        0.690
+    OVERALL          1054    0.077      0.067        0.025        0.060
+    expected calibration error (vs TRUE): 0.0400
+    expected calibration error (vs its OWN event, peak>tgt): 0.0232
+    confident-safe bin (p<0.05): 895 cases, p=0.004, TRUE failures 0.013 (12 cases)
+
+  NEEDING RESCUE  (n = 335)
+    p_fail bin          n   mean p  model@tgt  model@limit  actual TRUE
+    0.00-0.05         192    0.013      0.000        0.000        0.062
+    0.05-0.10          33    0.068      0.000        0.000        0.152
+    0.10-0.20          21    0.149      0.000        0.000        0.190
+    0.20-0.30          15    0.252      0.000        0.000        0.067
+    0.30-0.50           9    0.373      0.000        0.000        0.222
+    0.50-0.70           7    0.627      1.000        0.000        0.571
+    0.70-0.90          10    0.812      1.000        0.000        0.100
+    0.90-0.95           7    0.927      1.000        0.000        0.714
+    0.95-1.00          41    0.989      1.000        0.610        0.707
+    OVERALL           335    0.223      0.194        0.075        0.188
+    expected calibration error (vs TRUE): 0.1127
+    expected calibration error (vs its OWN event, peak>tgt): 0.0612
+    confident-safe bin (p<0.05): 192 cases, p=0.013, TRUE failures 0.062 (12 cases)
+
+  predicted failure rate (mean p_fail)   : 0.0774
+  model's own rate at its OWN event (tgt): 0.0674   [surrogate error +0.0100]
+  model's own rate at the LIMIT          : 0.0247   [margin offset +0.0427, by design]
+  TRUE failure rate                      : 0.0598   [rollout error -0.0351]
+  net: p_fail vs reality                 : +0.0176
+  -> the SURROGATE is sound: p_fail tracks the event it stands in
+     for. dp_tau needs no change.
+
+  on cases NEEDING RESCUE (the population that matters):
+    model's own failure rate : 0.0746
+    TRUE failure rate        : 0.1881   [rollout error -0.1134]
+  -> the ROLLOUT is optimistic where it counts: the model
+     under-predicts failures on the cases it is meant to save.
+     --margin is the lever; the surrogate is not at fault.
+  -> net effect is CONSERVATIVE (0.077 predicted vs 0.060
+     actual overall), so the objective errs toward over-correcting.
+
+  model-internal minus true = +11.3 points
+  -> the model-internal number is OPTIMISTIC. Raise --margin toward the
+     trajectory RMSE and re-run refinement against a realistic buffer.
