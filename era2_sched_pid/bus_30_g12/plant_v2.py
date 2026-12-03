@@ -72,7 +72,7 @@ GEN_TRIP = {'q8': 'disturbance -alpha*Pm0, tripped PID frozen',
 
 
 def actuator_config(gen_mode='q8'):
-    return dict(plant=PLANT_TAG, rail_dev=RAIL, rate=RATE, h=H_STEP, label_hz=LABEL_HZ,
+    return dict(plant=PLANT_TAG, act=list(ACT), rail_dev=RAIL, rate=RATE, h=H_STEP, label_hz=LABEL_HZ,
                 n_d=N_D, controller='digital PID per machine, I clamp at rail, ZOH gains',
                 gen_trip=GEN_TRIP[gen_mode])
 

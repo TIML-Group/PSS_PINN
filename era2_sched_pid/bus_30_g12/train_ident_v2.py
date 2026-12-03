@@ -72,7 +72,8 @@ t0 = time.time()
 md = np.load(os.path.join(args.data, 'meta.npz'))
 X = np.load(os.path.join(args.data, 'X.npy'), mmap_mode='r')
 N, T, C = X.shape
-LIB = json.load(open('library_v21.json'))['entries']
+LIB_PATH = 'library_v23.json' if os.path.exists('library_v23.json') else 'library_v21.json'
+LIB = json.load(open(LIB_PATH))['entries']
 names = list(md['lib_names'])
 CFG = [n for n in names if n.startswith('R1')]                     # 58 R1 / R1d configurations
 assert len(CFG) == 58, len(CFG)
@@ -186,7 +187,7 @@ for ep in range(args.epochs):
     if vl < best - 1e-5:
         best, best_ep, wait = vl, ep, 0
         BEST = dict(state={k: v.detach().cpu().clone() for k, v in net.state_dict().items()}, variant=args.variant, trunk=args.trunk,
-                    profile=args.profile, L=float(net.L()), feat_mu=MU, feat_sd=SD, cfg=CFG, lib_names=names, epoch=ep,
+                    profile=args.profile, L=float(net.L().detach()), feat_mu=MU, feat_sd=SD, cfg=CFG, lib_names=names, epoch=ep,
                     val=vl, val_acc=vacc, consts=dict(DT_W=DT_W, W_STEPS=W_STEPS, PROJ=PROJ, LAM_A=LAM_A,
                                                        LAM_WIN=LAM_WIN, HIDDEN=HIDDEN, MLP_LAYERS=MLP_LAYERS,
                                                        BETA_MIN=BETA_MIN), split=dict(train=tr, val=va, test=te))

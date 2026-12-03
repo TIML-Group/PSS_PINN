@@ -80,6 +80,65 @@ def cost(lin, Ks, g, tgt):
 
 
 ACTI = [i for i in range(NG) if ACT[i]]
+NA = len(ACTI)
+NDIM = NA * 3
+SEED_FLOOR = np.array([1.0, 1.0, 2.0])       # floor near-zero seeds (e.g. G1 Kd=0.01) so CMA-ES is never trapped
+GAIN_LO = np.array([0.0, 0.0, 0.0])
+GAIN_HI = np.array([5000.0, 5000.0, 500.0])
+ZERO_LOG = -8.0                               # log-gain <= -8 (~3.35e-4) maps to exact 0.0
+LHS_LO = np.array([0.5, 0.05, 0.01])          # Kp, Ki, Kd lower bounds for global LHS screen
+LHS_HI = np.array([3000.0, 2000.0, 400.0])    # Kp, Ki, Kd upper bounds for global LHS screen
+
+
+def seed_log_base(g_seed):
+    """Active (NA, 3) log-gain search origin, flooring near-zero gains so Kd can freely explore."""
+    return np.log(np.maximum(np.asarray(g_seed, dtype=float)[ACTI], SEED_FLOOR))
+
+
+def theta_to_gains(log_base, th):
+    """Map NDIM-vector theta (log-gain offsets around log_base) -> (NG, 3) gains with inactive machines == 0."""
+    g = np.zeros((NG, 3), dtype=float)
+    u = np.asarray(log_base, dtype=float).reshape(NA, 3) + np.asarray(th, dtype=float).reshape(NA, 3)
+    vals = np.where(u <= ZERO_LOG, 0.0, np.exp(np.clip(u, ZERO_LOG, 12.0)))
+    g[ACTI] = np.clip(vals, GAIN_LO, GAIN_HI)
+    return g
+
+
+def lhs_candidates(n, seed):
+    """Deterministic log-uniform Latin Hypercube over active 6-dim G1/G2 gains (G3-G6 identically 0)."""
+    rng = np.random.default_rng(seed)
+    lo = np.tile(np.log(LHS_LO), NA)
+    hi = np.tile(np.log(LHS_HI), NA)
+    U = np.empty((n, NDIM), dtype=float)
+    for d in range(NDIM):
+        perm = rng.permutation(n)
+        U[:, d] = (perm + rng.uniform(0.0, 1.0, n)) / n
+    vals = np.exp(lo + U * (hi - lo))
+    for col in (2, 5):
+        zmask = rng.random(n) < 0.10
+        vals[zmask, col] = 0.0
+    out = np.zeros((n, NG, 3), dtype=float)
+    out[:, ACTI, :] = vals.reshape(n, NA, 3)
+    return out
+
+
+def select_distinct_basins(cands, J, k, min_dist=1.0):
+    """Pick k low-J candidates separated in active log-gain space so multi-start covers distinct basins."""
+    order = np.argsort(J)
+    logc = np.log(np.maximum(cands[:, ACTI, :].reshape(len(cands), NDIM), 1e-2))
+    picked = [int(order[0])]
+    for idx in order[1:]:
+        if len(picked) >= k:
+            break
+        dmin = min(float(np.linalg.norm(logc[idx] - logc[p])) for p in picked)
+        if dmin >= min_dist:
+            picked.append(int(idx))
+    for idx in order:
+        if len(picked) >= k:
+            break
+        if int(idx) not in picked:
+            picked.append(int(idx))
+    return picked
 
 
 def _full(v):

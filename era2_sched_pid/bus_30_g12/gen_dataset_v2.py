@@ -157,10 +157,15 @@ def main():
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
     p = make_plant(); nets = Networks(p)
-    L = json.load(open('library_v21.json'))
+    lib_path = 'library_v23.json' if os.path.exists('library_v23.json') else 'library_v21.json'
+    L = json.load(open(lib_path))
     names = list(L['entries'].keys()); idx_of = {n: i for i, n in enumerate(names)}
     G = {n: np.array(v['gains']) for n, v in L['entries'].items()}
     g18 = G['R0']
+    # Invalidate cached onset/pre-fault windows whenever X.npy is regenerated under a new R0
+    win_cache = os.path.join(OUT, 'ident_windows.npz')
+    if os.path.exists(win_cache):
+        os.remove(win_cache)
     S = draw(p); N = len(S)
     import build_library as BL
     r1 = np.array([idx_of[BL.r1_name(s)] for s in S])
@@ -206,7 +211,7 @@ def main():
     np.savez(os.path.join(OUT, 'meta.npz'), **meta)
     info = dict(N=N, n_main=N_MAIN, n_alpha1=N_A1, T=NT, dt=DT, stride=1, channels=NC, dtype='float32',
                 plant='v2-nogov v1.4 (S20 permanent alpha=1, S22 static band, no rate limit)',
-                input_controller='R0 = S18 generalist (no switching)', library='library_v21.json (S26)',
+                input_controller='R0 = S18 generalist (no switching)', library=lib_path,
                 seeds=dict(main=SEED, alpha1=SEED + 1, noise='SEED + k + 1', split_main=SEED + 1, split_alpha1=SEED + 2),
                 runtime_s=time.time() - t0,
                 summary={tag: dict(in_envelope_all=float(np.mean(out[tag]['peak_excl'] <= LIMIT)),

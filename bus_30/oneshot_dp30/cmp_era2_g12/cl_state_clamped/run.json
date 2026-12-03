@@ -1,0 +1,13 @@
+{
+ "args": {
+  "meas": "state",
+  "policy": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\cl_l3\\policy.pt",
+  "L": 0.034,
+  "period": 0.05,
+  "t_wd": 1.0,
+  "batch": 200,
+  "out": "bus_30/oneshot_dp30/cmp_era2_g12/cl_state_clamped"
+ },
+ "seconds": 56.791348934173584,
+ "clamped_rail": 1.0
+}
