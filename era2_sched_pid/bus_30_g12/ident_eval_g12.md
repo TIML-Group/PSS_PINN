@@ -1,3 +1,3 @@
 | Model | L [ms] | ID acc | all bars | gen runback: sched / oracle / gen median peak, in-env | load: sched / oracle / gen median peak, in-env | line: sched / oracle / gen median peak, in-env | alpha1 G1: sched / oracle / gen median peak, in-env | alpha1 G2: sched / oracle / gen median peak, in-env |
 |---|---|---|---|---|---|---|---|---|
-| cls_learned_A | 34 | 0.9983 | no | 0.00067 / 0.00067 / 0.00067, 0.83 | 0.00184 / 0.00184 / 0.00191, 1.00 | 0.00013 / 0.00013 / 0.00014, 0.96 | 0.12509 / 0.12509 / 0.12509, 0.00 | 0.00215 / 0.00213 / 0.00220, 1.00 |
+| cls_learned_A | 98 | 0.9933 | no | 0.00086 / 0.00085 / 0.00099, 0.91 | 0.00183 / 0.00182 / 0.00185, 0.99 | 0.00013 / 0.00013 / 0.00013, 0.96 | 0.12533 / 0.12533 / 0.12533, 0.00 | 0.00220 / 0.00213 / 0.00230, 1.00 |

@@ -179,7 +179,7 @@ if __name__ == '__main__':
         (['R1_load_12'], 'R2_load', 'load_12', 20261202),
         (['R1_line_5', 'R1_line_10'], 'R2_line', 'line_5_10', 20261203),
     ):
-        jr = joint_polish_group(p, C, lib, r1s, r2n, tag, pop=24, gens=50, sigma0=0.6, seed=sd)
+        jr = joint_polish_group(p, C, lib, r1s, r2n, tag, pop=20, gens=35, sigma0=0.6, seed=sd)
         joint_reports.append(jr)
         if jr['accepted']:
             for nm in jr['entries']:

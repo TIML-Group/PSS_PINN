@@ -41,6 +41,7 @@ Faults (era-1 generators, unchanged electrical side):
 """
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -62,6 +63,7 @@ H_STEP = 1e-3       # solver / controller step [s]
 LABEL_HZ = 20.0     # gain label rate (Q4)
 T_LBL = 1.0 / LABEL_HZ
 N_D = 50.0          # derivative filter bandwidth [rad/s]
+TG_DIST = 0.2       # Q10: first-order turbine lag on connected alpha<1 gen runback disturbance [s]
 T_END = 8.0         # same as era-1 datasets
 LIMIT = 0.005       # omega envelope
 TYPES = ['gen', 'load', 'line']
@@ -73,22 +75,23 @@ GEN_TRIP = {'q8': 'disturbance -alpha*Pm0, tripped PID frozen',
 
 def actuator_config(gen_mode='q8'):
     return dict(plant=PLANT_TAG, act=list(ACT), rail_dev=RAIL, rate=RATE, h=H_STEP, label_hz=LABEL_HZ,
-                n_d=N_D, controller='digital PID per machine, I clamp at rail, ZOH gains',
+                n_d=N_D, tg_dist=TG_DIST, controller='digital PID per machine, I clamp at rail, ZOH gains',
                 gen_trip=GEN_TRIP[gen_mode])
 
 
-def actuator_hash(rail=RAIL, rate=RATE, gen_mode='q8'):
-    cfg = actuator_config(gen_mode); cfg.update(rail_dev=rail, rate=rate)
+def actuator_hash(rail=RAIL, rate=RATE, gen_mode='q8', tg_dist=TG_DIST):
+    cfg = actuator_config(gen_mode); cfg.update(rail_dev=rail, rate=rate, tg_dist=tg_dist)
     s = json.dumps(cfg, sort_keys=True).encode()
     return hashlib.sha1(s).hexdigest()[:12]
 
 
 class PlantV2:
-    def __init__(self, device='cuda', dtype=torch.float64, rail=RAIL, rate=RATE, gen_mode='q8'):
+    def __init__(self, device='cuda', dtype=torch.float64, rail=RAIL, rate=RATE, gen_mode='q8', tg_dist=TG_DIST):
         """rail/rate override the module defaults (S9 matrix: rail=inf for round A; v1.2 rate=inf).
-        gen_mode: 'q8' (legacy frozen-PID disturbance) | 'v13' (S13 C-hybrid)."""
+        gen_mode: 'q8' (legacy frozen-PID disturbance) | 'v13' (S13 C-hybrid).
+        tg_dist: first-order turbine lag [s] on connected alpha<1 gen runback disturbance (Q10: 0.2 s)."""
         assert gen_mode in GEN_TRIP
-        self.rail, self.rate, self.gen_mode = float(rail), float(rate), gen_mode
+        self.rail, self.rate, self.gen_mode, self.tg_dist = float(rail), float(rate), gen_mode, float(tg_dist)
         cwd = os.getcwd()
         os.chdir(BUS30)
         try:
@@ -190,6 +193,9 @@ class PlantV2:
         I = self.Pm0.expand(B, NG).clone()
         xf = torch.zeros(B, NG, dtype=dt, device=dev)
         Pm = self.Pm0.expand(B, NG).clone()
+        d_trip = torch.zeros(B, NG, dtype=dt, device=dev)
+        decay_half = math.exp(-0.5 * h / self.tg_dist) if self.tg_dist > 0 else 0.0
+        decay_full = math.exp(-h / self.tg_dist) if self.tg_dist > 0 else 0.0
         peak = torch.zeros(B, dtype=dt, device=dev)
         peak_x = torch.zeros(B, dtype=dt, device=dev)
         tv = torch.zeros(B, dtype=dt, device=dev)
@@ -219,14 +225,22 @@ class PlantV2:
             Pm_new = torch.where(fz, Pm, Pm_new)
             tv = tv + (Pm_new - Pm).abs().sum(1)                       # actual Pm moves only
             Pm = Pm_new
-            Pmech = Pm - bt['trip'] * faulted.unsqueeze(1).to(dt)
+            u_trip = bt['trip'] * faulted.unsqueeze(1).to(dt)           # nonzero ONLY for connected alpha<1 gen runback
+            if self.tg_dist > 0:
+                d_trip_mid = u_trip + (d_trip - u_trip) * decay_half
+                d_trip_end = u_trip + (d_trip - u_trip) * decay_full
+            else:
+                d_trip = u_trip
+                d_trip_mid = u_trip
+                d_trip_end = u_trip
             fm = faulted.view(B, 1, 1)
             M = torch.where(fm, bt['Mf'], self.M_pre)
             N = torch.where(fm, bt['Nf'], self.N_pre)
-            k1d, k1w, Pe = self._f(d, w, Pmech, M, N)
-            k2d, k2w, _ = self._f(d + 0.5 * h * k1d, w + 0.5 * h * k1w, Pmech, M, N)
-            k3d, k3w, _ = self._f(d + 0.5 * h * k2d, w + 0.5 * h * k2w, Pmech, M, N)
-            k4d, k4w, _ = self._f(d + h * k3d, w + h * k3w, Pmech, M, N)
+            k1d, k1w, Pe = self._f(d, w, Pm - d_trip, M, N)
+            k2d, k2w, _ = self._f(d + 0.5 * h * k1d, w + 0.5 * h * k1w, Pm - d_trip_mid, M, N)
+            k3d, k3w, _ = self._f(d + 0.5 * h * k2d, w + 0.5 * h * k2w, Pm - d_trip_mid, M, N)
+            k4d, k4w, _ = self._f(d + h * k3d, w + h * k3w, Pm - d_trip_end, M, N)
+            d_trip = d_trip_end
             live = 1.0
             if dead_m is not None:
                 live = (~(dead_m & faulted.unsqueeze(1))).to(dt)        # disconnected machine: swing frozen

@@ -4,7 +4,8 @@
   "meas": "state",
   "policy": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\cl_l3\\policy.pt",
   "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_30\\oneshot_dp30\\run_novmask\\head.pt",
-  "L": 0.034,
+  "L": 0.098,
+  "rail": 1.0,
   "period": 0.05,
   "t_wd": 1.0,
   "gen_ramp": 0.2,
@@ -18,5 +19,6 @@
   ],
   "out": "bus_30/oneshot_dp30/cmp_era2_g12/traces_cl"
  },
- "seconds": 6.608283758163452
+ "rail": 1.0,
+ "seconds": 7.027117967605591
 }

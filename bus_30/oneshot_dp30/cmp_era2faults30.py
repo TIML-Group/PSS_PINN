@@ -34,6 +34,7 @@ ap.add_argument('--meas', choices=['state', 'true'], default='state')
 ap.add_argument('--policy', default=os.path.join(HERE, 'cl_l3', 'policy.pt'))
 ap.add_argument('--head', default=os.path.join(HERE, 'run_novmask', 'head.pt'))
 ap.add_argument('--L', type=float, default=0.028)
+ap.add_argument('--rail', type=float, default=1.0, help='Pre-dynamics +/-rail pu clamp on dP - dw/R (<=0 disables)')
 ap.add_argument('--period', type=float, default=0.05)
 ap.add_argument('--t_wd', type=float, default=1.0)
 ap.add_argument('--gen_ramp', type=float, default=0.2)
@@ -54,7 +55,8 @@ if args.ctrl == 'cl':
     head.load_state_dict(pk['head']); head.eval()
 else:
     head = load_head(args.head, dev)
-P = E1Plant(S, dev)
+rail = args.rail if args.rail > 0 else None
+P = E1Plant(S, dev, rail=rail)
 H, DT, T_END = 0.005, su.DT, 8.0
 N_STEPS = int(round(T_END / H)); TG = np.arange(int(round(T_END / DT)) + 1) * DT
 NOISE = np.asarray(np.load(os.path.join(DATA, 'meta.npz'))['noise_std'], np.float32).ravel()
@@ -169,7 +171,10 @@ def run_batch(ix, rs):
             pf.copy_(torch.where(inf_, torch.maximum(pf, ad), pf)); pr.copy_(torch.where(post, torch.maximum(pr, ad), pr))
         pm_ok = live & ~own
         for xx, dd, rf, pm in ((x, dPa, ref, pmd), (free[:, i + 1], torch.zeros_like(dPa), ref0, pmd0)):
-            rr = torch.where(live, (dd - invR * (xx[:, NG:2 * NG] - 1)).abs(), torch.zeros_like(dd)).amax(1)
+            u_tot = dd - invR * (xx[:, NG:2 * NG] - 1)
+            if rail is not None:
+                u_tot = u_tot.clamp(-rail, rail)
+            rr = torch.where(live, u_tot.abs(), torch.zeros_like(dd)).amax(1)
             pp = torch.where(pm_ok, (xx[:, 2 * NG:] - Pm0).abs(), torch.zeros_like(dd)).amax(1)
             rf.copy_(torch.where(post, torch.maximum(rf, rr), rf)); pm.copy_(torch.where(post, torch.maximum(pm, pp), pm))
         cmd = torch.where(post, torch.maximum(cmd, dPa.abs().amax(1)), cmd)
@@ -194,6 +199,6 @@ for s in range(0, len(te), args.batch):
     print(f'  {ix[-1] + 1}/{len(te)}  [{time.time() - t0:.0f}s]', flush=True)
 R = {k: np.concatenate(v) for k, v in rec.items()}
 np.savez_compressed(os.path.join(args.out, 'records.npz'), te=te, typ=ty, loc=loc, alpha=al, block=blk, t_fault=tf,
-                    t_clear=tc, limit=LIM, **R)
-json.dump({'args': vars(args), 'seconds': time.time() - t0}, open(os.path.join(args.out, 'run.json'), 'w'), indent=1)
+                    t_clear=tc, limit=LIM, rail=(rail if rail is not None else np.inf), **R)
+json.dump({'args': vars(args), 'rail': rail, 'seconds': time.time() - t0}, open(os.path.join(args.out, 'run.json'), 'w'), indent=1)
 print('saved', args.out)

@@ -1,1 +1,1 @@
-cls_learned_A L 34 ms acc 0.9983 bars False  |  gen runback: 0.00067(0.00067) env 0.83 load: 0.00184(0.00184) env 1.00 line: 0.00013(0.00013) env 0.96 alpha1 G1: 0.12509(0.12509) env 0.00 alpha1 G2: 0.00215(0.00213) env 1.00
+cls_learned_A L 98 ms acc 0.9933 bars False  |  gen runback: 0.00086(0.00085) env 0.91 load: 0.00183(0.00182) env 0.99 line: 0.00013(0.00013) env 0.96 alpha1 G1: 0.12533(0.12533) env 0.00 alpha1 G2: 0.00220(0.00213) env 1.00

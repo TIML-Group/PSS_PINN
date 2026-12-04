@@ -14,10 +14,12 @@ equals the previous step's:  I' = P_set(prev) - Kp' e - Kd' N_D (e - xf) - h Ki'
 band. Any residual (clamp active) is the transition bump; |dP_set| at switch steps is logged next to
 the largest |dP_set| at ordinary steps.
 """
+import math
+
 import numpy as np
 import torch
 
-from plant_v2 import PlantV2, NG, LIMIT, H_STEP, N_D, T_END
+from plant_v2 import PlantV2, NG, LIMIT, H_STEP, N_D, T_END, TG_DIST
 
 BAND = 1e-3
 
@@ -47,6 +49,10 @@ def simulate_sched(p, scen, G3, delay=0.0, record=False, rec_every=10, t_start=N
     d = c.delta0.expand(B, NG).clone(); w = torch.ones(B, NG, dtype=dt, device=dev)
     I = p.Pm0.expand(B, NG).clone(); xf = torch.zeros(B, NG, dtype=dt, device=dev)
     Pm = p.Pm0.expand(B, NG).clone(); Ps_prev = Pm.clone()
+    d_trip = torch.zeros(B, NG, dtype=dt, device=dev)
+    tg = getattr(p, 'tg_dist', TG_DIST)
+    decay_half = math.exp(-0.5 * h / tg) if tg > 0 else 0.0
+    decay_full = math.exp(-h / tg) if tg > 0 else 0.0
     lo, hi = p.lo, p.hi
     peak = torch.zeros(B, dtype=dt, device=dev); peak_x = peak.clone(); tv = peak.clone()
     le_x = peak.clone(); rail = peak.clone(); bump = peak.clone(); dps_ord = peak.clone(); rail_x = peak.clone()
@@ -85,14 +91,23 @@ def simulate_sched(p, scen, G3, delay=0.0, record=False, rec_every=10, t_start=N
         Pm_new = torch.where(fz, Pm, Ps)
         tv = tv + (Pm_new - Pm).abs().sum(1); Pm = Pm_new
         Ps_prev = torch.where(fz, Ps_prev, Ps); r_prev = r
-        Pmech = Pm - bt['trip'] * faulted.unsqueeze(1).to(dt)
+        u_trip = bt['trip'] * faulted.unsqueeze(1).to(dt)               # nonzero ONLY for connected alpha<1 gen runback
+        if tg > 0:
+            d_trip_mid = u_trip + (d_trip - u_trip) * decay_half
+            d_trip_end = u_trip + (d_trip - u_trip) * decay_full
+        else:
+            d_trip = u_trip
+            d_trip_mid = u_trip
+            d_trip_end = u_trip
         fm = faulted.view(B, 1, 1)
         M = torch.where(fm, bt['Mf'], p.M_pre); N = torch.where(fm, bt['Nf'], p.N_pre)
         live = (~(bt['dead'] & faulted.unsqueeze(1))).to(dt)
-        k1d, k1w, _ = p._f(d, w, Pmech, M, N)
-        k2d, k2w, _ = p._f(d + 0.5 * h * k1d, w + 0.5 * h * k1w, Pmech, M, N)
-        k3d, k3w, _ = p._f(d + 0.5 * h * k2d, w + 0.5 * h * k2w, Pmech, M, N)
-        k4d, k4w, _ = p._f(d + h * k3d, w + h * k3w, Pmech, M, N)
+        k1d, k1w, _ = p._f(d, w, Pm - d_trip, M, N)
+        k2d, k2w, _ = p._f(d + 0.5 * h * k1d, w + 0.5 * h * k1w, Pm - d_trip_mid, M, N)
+        k3d, k3w, _ = p._f(d + 0.5 * h * k2d, w + 0.5 * h * k2w, Pm - d_trip_mid, M, N)
+        k4d, k4w, _ = p._f(d + h * k3d, w + h * k3w, Pm - d_trip_end, M, N)
+        d_trip = d_trip_end
+        Pmech = Pm - d_trip_end
         d = d + live * (h / 6.0) * (k1d + 2 * k2d + 2 * k3d + k4d)
         w = w + live * (h / 6.0) * (k1w + 2 * k2w + 2 * k3w + k4w)
         adev = (w - 1.0).abs()

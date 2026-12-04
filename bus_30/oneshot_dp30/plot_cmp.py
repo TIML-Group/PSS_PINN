@@ -122,13 +122,13 @@ GR = [
 
 # Active controllers (ordered consistently)
 ALL_CT = [
-    ('era1_uncontrolled', 'Uncontrolled governors (Era 1 base)', GRAY, True),
+    ('era1_uncontrolled', 'Uncontrolled gov (Era 1, ±1.0 rail)', GRAY, True),
     ('era2_generalist', 'Era 2 generalist PID (R0)', BLUE_L, False),
     ('era2_cls_learned_A', 'Era 2 scheduled PID', BLUE, False),
-    ('era1_cl_state', 'Era 1 CL NN (state)', ORANGE, False),
-    ('era1_cl_state_clamped', 'Era 1 CL NN (matched ±1.0 rail)', RED, False),
-    ('era1_cl_true', 'Era 1 CL NN (true meas)', PURPLE, False),
-    ('era1_single_state', 'Era 1 single decision', AQUA, False),
+    ('era1_cl_state', 'Era 1 CL NN (state, ±1.0 rail)', ORANGE, False),
+    ('era1_cl_true', 'Era 1 CL NN (true meas, ±1.0 rail)', PURPLE, False),
+    ('era1_single_state', 'Era 1 single decision (±1.0 rail)', AQUA, False),
+    ('era1_cl_state_unclamped', 'Era 1 CL NN (unclamped ref)', RED, False),
 ]
 CT_ALL = [c for c in ALL_CT if c[0] in S]
 CT_CTL = [c for c in CT_ALL if not c[3]]     # controlled series only (Panels B & C)
@@ -162,19 +162,23 @@ if VAR == 'g12':
 # Panel B: Rescue rate on shared uncontrolled-governor needy set (same denominator!)
 nB = len(CT_CTL)
 wdB = 0.82 / nB
+has_uq = S.get('meta', {}).get('has_unreachability_q12', False)
 for k, (key, lab, col, _) in enumerate(CT_CTL):
     xs = xg + (k - (nB - 1) / 2) * wdB
-    vals = [S[key][g].get('shared_rescue_run', S[key][g]['rescue_run']) for g, _ in GR]
+    if has_uq:
+        vals = [S[key][g]['shared_rescue_run_reachable'] if S[key][g].get('shared_needy_run_reachable', 0) > 0 else 0.0 for g, _ in GR]
+    else:
+        vals = [S[key][g].get('shared_rescue_run', S[key][g]['rescue_run']) for g, _ in GR]
     ax_sr.bar(xs, np.maximum(vals, 0.004), wdB * 0.90, color=col, zorder=3)
     for x, v in zip(xs, vals):
         ax_sr.text(x, v + 0.02, f'{v:.2f}', rotation=90, ha='center', va='bottom', fontsize=lbl_fs, color=INK)
 ax_sr.set_ylim(0, 1.24)
 ax_sr.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
 ax_sr.set_ylabel('Fraction rescued to ≤ 0.005 pu')
-ax_sr.set_title('B. Rescue rate on shared uncontrolled-needy set (same denominator)')
-sh_n = [S[CT_CTL[0][0]][g].get('shared_needy_run', 0) for g, _ in GR]
+ax_sr.set_title('B. Rescue rate on reachable shared-needy set' if has_uq else 'B. Rescue rate on shared uncontrolled-needy set (same denominator)')
+sh_n = [S[CT_CTL[0][0]][g].get('shared_needy_run_reachable' if has_uq else 'shared_needy_run', 0) for g, _ in GR]
 ax_sr.set_xticks(xg)
-ax_sr.set_xticklabels([f'{lbl}\n(infeas.*)' if g == 'alpha=1 G1' else f'{lbl}\n(needy={n})' for (g, lbl), n in zip(GR, sh_n)], fontsize=8)
+ax_sr.set_xticklabels([f'{lbl}\n(infeas.*)' if g == 'alpha=1 G1' else f'{lbl}\n(reach={n})' if has_uq else f'{lbl}\n(needy={n})' for (g, lbl), n in zip(GR, sh_n)], fontsize=8)
 ax_sr.grid(axis='y', color='#eeeeee', zorder=0)
 ax_sr.set_axisbelow(True)
 if VAR == 'g12':
@@ -218,7 +222,7 @@ ax_cmd.set_xticks(xg)
 ax_cmd.set_xticklabels([lbl for _, lbl in GR], fontsize=8)
 ax_cmd.grid(axis='y', color='#eeeeee', zorder=0)
 ax_cmd.set_axisbelow(True)
-ax_cmd.text(0.5, -0.17, 'Era 2 bars = |P_set − Pm0| (hard ±1.0 clamp); Era 1 bars = NN |ΔP|, ◇ = total turbine ref |ΔP − Δω/R|',
+ax_cmd.text(0.5, -0.17, 'Era 2 bars = |P_set − Pm0| (hard ±1.0 clamp); Era 1 bars = NN |ΔP|, ◇ = total ref |clamp(ΔP − Δω/R, ±1)|',
             transform=ax_cmd.transAxes, ha='center', va='top', fontsize=7.5, color=INK2)
 
 # Panel D: Peak |ω − 1| to end of run, median (pu, log scale)
@@ -236,7 +240,7 @@ ax_pk.set_xticks(xg)
 ax_pk.set_xticklabels([lbl for _, lbl in GR], fontsize=8)
 ax_pk.grid(axis='y', color='#eeeeee', zorder=0)
 ax_pk.set_axisbelow(True)
-ax_pk.text(0.5, -0.17, 'Plant note: Era 1 gen runbacks are filtered by Tg = 0.2 s governor lag; Era 2 applies −α·Pm0 as an instantaneous shaft step.',
+ax_pk.text(0.5, -0.17, 'Unified Q10/Q11 physics: Tg = 0.2 s runback lag, lag-free α = 1 disconnections, pre-dynamics ±1.0 pu rail on both eras.',
            transform=ax_pk.transAxes, ha='center', va='top', fontsize=7.5, color=INK2)
 
 # Shared figure header + legend

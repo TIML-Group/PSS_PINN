@@ -18,8 +18,15 @@ NG, NB = 6, 30
 
 
 class E1Plant:
-    def __init__(self, S, dev):
+    def __init__(self, S, dev, rail=1.0):
+        """Era-1 governed plant.
+        rail: if not None (default 1.0 pu), enforces pre-dynamics +/-rail pu clamping inside
+              every RK4 substep on total controller+governor actuation
+              u_ctrl = clamp(dP6 - invR*(w - 1), -rail, +rail) BEFORE adding fault
+              disturbance bt['dPm']*act (Q10 addendum / Q11). Condensers G3-G6 have
+              invR=0, dP6=0 -> u_ctrl=0 identically. Set rail=None for legacy unclamped."""
         self.S, self.dev = S, dev
+        self.rail = None if rail is None else float(rail)
         self.Yp, self.Vp = S.kron(S.Y_pre)
         self.Yp, self.Vp = self.Yp[0] if self.Yp.dim() == 3 else self.Yp, self.Vp[0] if self.Vp.dim() == 3 else self.Vp
         self.cache = {}
@@ -73,15 +80,31 @@ class E1Plant:
     def sub(bt, idx):
         return {k: (v[idx] if torch.is_tensor(v) else (len(idx) if k == 'n' else v)) for k, v in bt.items()}
 
+    def _rhs(self, x, M, N, Pbase, dP6):
+        S = self.S
+        delta, omega, Pm = x[:, :NG], x[:, NG:2 * NG], x[:, 2 * NG:]
+        th = delta + S.phase
+        dth = th.unsqueeze(2) - th.unsqueeze(1)
+        Pe = (M * torch.cos(dth) + N * torch.sin(dth)).sum(-1)
+        dw = omega - 1.0
+        u_ctrl = -S.invR * dw if dP6 is None else (dP6 - S.invR * dw)
+        if self.rail is not None:
+            u_ctrl = u_ctrl.clamp(-self.rail, self.rail)
+        return torch.cat([S.wb * dw,
+                          (Pm - Pe - S.D * dw) * S.i2H,
+                          (Pbase + u_ctrl - Pm) / S.Tg], dim=1)
+
     def step(self, x, tm, h, bt, dP6=None):
         """One RK4 step of the governed plant; tm = step midpoint (scalar float)."""
         S, n = self.S, bt['n']
         act = (tm >= bt['tf']) & (tm < bt['tc'])
         M = torch.where(act.view(n, 1, 1), bt['Mf'], bt['Mp']); N = torch.where(act.view(n, 1, 1), bt['Nf'], bt['Np'])
-        Ps = S.Pm0.unsqueeze(0) + bt['dPm'] * act.view(n, 1).float()
-        if dP6 is not None:
-            Ps = Ps + dP6
-        xn = S.rk4_real(x, M, N, Ps, h)
+        Pbase = S.Pm0.unsqueeze(0) + bt['dPm'] * act.view(n, 1).float()
+        k1 = self._rhs(x, M, N, Pbase, dP6)
+        k2 = self._rhs(x + 0.5 * h * k1, M, N, Pbase, dP6)
+        k3 = self._rhs(x + 0.5 * h * k2, M, N, Pbase, dP6)
+        k4 = self._rhs(x + h * k3, M, N, Pbase, dP6)
+        xn = x + (h / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
         frz = (bt['dead'] & act.view(n, 1)).repeat(1, 3)                 # disconnected machine: frozen
         return torch.where(frz, x, xn)
 

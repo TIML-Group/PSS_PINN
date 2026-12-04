@@ -14,4 +14,5 @@ step gen_dataset;       python gen_dataset_v2.py > gen_dataset_v2.log 2>&1
 step train;             python train_ident_v2.py --variant cls --profile learned --trunk A --out ident_ckpt_trunk > train_ident_v2.log 2>&1
 step eval;              python eval_ident_v2.py --ckpt_dir ident_ckpt_trunk --glob cls_learned_A.pt --lib library_v23.json --out ident_eval_g12 > eval_ident_g12.log 2>&1
 step compare;           python cmp_era1_era2.py > cmp_era2.log 2>&1
+step traces;            python trace_era2_cmp.py 697 262 400 1004 > trace_era2_cmp.log 2>&1
 step done
