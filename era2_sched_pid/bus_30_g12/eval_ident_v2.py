@@ -33,6 +33,7 @@ ap.add_argument('--ckpt_dir', default='ident_ckpt')
 ap.add_argument('--out', default='ident_eval', help='writes <out>.json and <out>.md')
 ap.add_argument('--lib', default='library_v21.json', help='library; if not v2.1 the oracle reference is re-simulated with it')
 ap.add_argument('--glob', default='*.pt', help='checkpoint filename pattern inside --ckpt_dir')
+ap.add_argument('--q12', default='unreachability_q12.json', help='Q12 unreachability certificates JSON (optional)')
 args = ap.parse_args()
 
 md = np.load('data_v2/meta.npz')
@@ -42,6 +43,12 @@ names = list(md['lib_names']); CFG = [n for n in names if n.startswith('R1')]
 G = {n: np.array(LIB[n]['gains']) for n in names}; g18 = G['R0']
 allg = np.stack([G[n] for n in names]); GLO, GHI = allg.min(0), allg.max(0)
 te = np.where(md['split'] == 3)[0]
+reach_mask = np.ones(len(te), dtype=bool)
+if args.q12 and os.path.exists(args.q12):
+    q12 = json.load(open(args.q12))
+    q12_te = np.array([c['te'] for c in q12['cases']])
+    assert np.array_equal(q12_te, te), 'Q12 te mismatch with split==3'
+    reach_mask = np.array([c['cert_type'] == 'reachable' for c in q12['cases']], dtype=bool)
 ty, loc, al, blk = md['y_type'][te], md['meta_loc'][te], md['meta_alpha'][te], md['block'][te]
 tf, tc = md['y_t_fault'][te], md['meta_t_clear'][te]
 true_cls = np.array([CFG.index(names[i]) + 1 for i in md['lib_R1'][te]])
@@ -118,12 +125,21 @@ for f in sorted(glob.glob(os.path.join(args.ckpt_dir, args.glob))):
         row['loggain_mae_R1'] = float(lg_err.mean()); row['within5pct'] = float(ok.mean())
     for gname, m in GROUPS.items():
         mis = m & ~ok
+        mr = m & reach_mask
+        has_reach = bool(mr.any())
         row['groups'][gname] = dict(
             n=int(m.sum()),
+            n_reachable=int(mr.sum()),
             in_env=dict(generalist=float((gen_pk[m] <= LIMIT).mean()), scheduled=float((pk[m] <= LIMIT).mean()),
                         oracle=float((orc_pk[m] <= LIMIT).mean()), delayed_oracle=float((pkd[m] <= LIMIT).mean())),
+            in_env_reachable=(dict(generalist=float((gen_pk[mr] <= LIMIT).mean()), scheduled=float((pk[mr] <= LIMIT).mean()),
+                                   oracle=float((orc_pk[mr] <= LIMIT).mean()), delayed_oracle=float((pkd[mr] <= LIMIT).mean()))
+                              if has_reach else None),
             median_peak=dict(generalist=float(np.median(gen_pk[m])), scheduled=float(np.median(pk[m])),
                              oracle=float(np.median(orc_pk[m])), delayed_oracle=float(np.median(pkd[m]))),
+            median_peak_reachable=(dict(generalist=float(np.median(gen_pk[mr])), scheduled=float(np.median(pk[mr])),
+                                        oracle=float(np.median(orc_pk[mr])), delayed_oracle=float(np.median(pkd[mr])))
+                                   if has_reach else None),
             headline_distance=float(np.median(gen_pk[m]) - np.median(pk[m])),
             headline_distance_rel=float(1 - np.median(pk[m]) / np.median(gen_pk[m])),
             n_worse_than_generalist=int((pk[m] > gen_pk[m] * (1 + 1e-3) + 1e-7).sum()),
@@ -136,12 +152,19 @@ for f in sorted(glob.glob(os.path.join(args.ckpt_dir, args.glob))):
             bump_r2_max=float(o['bump_r2'][m].max()), bump_frac_gt005=float((o['bump'][m] > 0.05).mean()),
             delayed_oracle_bump_max=float(od['bump'][m].max()))
         gr = row['groups'][gname]
-        gr['bar1_not_worse'] = bool(gr['median_peak']['scheduled'] <= gr['median_peak']['generalist'] * (1 + 1e-6)
-                                    and gr['in_env']['scheduled'] >= gr['in_env']['generalist'])
-        gr['bar3_within10pct_oracle'] = bool(gr['median_peak']['scheduled'] <= 1.10 * gr['median_peak']['oracle'] + 1e-7)
-    row['bar2_alpha1_G1_rescue'] = row['groups']['alpha1 G1']['in_env']['scheduled']
-    row['all_bars'] = bool(all(g['bar1_not_worse'] and g['bar3_within10pct_oracle'] for g in row['groups'].values())
-                           and row['bar2_alpha1_G1_rescue'] >= 1.0)
+        if has_reach:
+            mpr, ier = gr['median_peak_reachable'], gr['in_env_reachable']
+            gr['bar1_not_worse'] = bool(mpr['scheduled'] <= mpr['generalist'] * (1 + 1e-6)
+                                        and ier['scheduled'] >= ier['generalist'])
+            gr['bar2_sched_eq_delayed_oracle'] = bool(ier['scheduled'] >= ier['delayed_oracle'] - 1e-9)
+            gr['bar3_within10pct_oracle'] = bool(mpr['scheduled'] <= 1.10 * mpr['oracle'] + 1e-7)
+        else:
+            gr['bar1_not_worse'] = True
+            gr['bar2_sched_eq_delayed_oracle'] = True
+            gr['bar3_within10pct_oracle'] = True
+    row['bar2_reach_sched_eq_delayed_oracle'] = bool(all(g['bar2_sched_eq_delayed_oracle'] for g in row['groups'].values()))
+    row['all_bars'] = bool(all(g['bar1_not_worse'] and g['bar2_sched_eq_delayed_oracle'] and g['bar3_within10pct_oracle']
+                               for g in row['groups'].values()))
     res[tag] = row
     print(tag, f"L {row['L_ms']:.0f} ms", f"acc {row.get('config_acc', row.get('within5pct')):.4f}",
           'bars', row['all_bars'], ' | ', ' '.join(f"{g}: {v['median_peak']['scheduled']:.5f}({v['median_peak']['oracle']:.5f}) env {v['in_env']['scheduled']:.2f}"

@@ -14,6 +14,7 @@ Accepts any joint update ONLY if full-grid verification across ALL member entrie
 introducing any new failure or envelope loss.
 Writes library_v23.json, repair_focused.json; stdout -> repair_focused.log.
 """
+import argparse
 import json
 import time
 
@@ -22,8 +23,9 @@ import numpy as np
 import build_library as BL
 import build_library_v21 as V21
 import repair_delayed as RD
-from library import NDIM, seed_log_base, theta_to_gains
-from plant_v2 import LIMIT
+import reverify_delayed as RV
+from library import NDIM, seed_log_base, theta_to_gains, lhs_candidates, select_distinct_basins
+from plant_v2 import LIMIT, NG
 from reverify_delayed import verify_at, load_lib, context, ACCEPT_L
 from tune_anchors import CMA
 
@@ -148,7 +150,300 @@ def joint_polish_group(p, C, lib, r1_names, r2_name, tag, pop=24, gens=50, sigma
                 hot_med_pk=(pk_b, pk_a), hot_max_pk=(max_b, max_a), fails=(fb, fa))
 
 
+def peak_polish(L_ms=98.0):
+    """Targeted peak/effort polish on (R1_runback_G2, R2_runback_G2) and (R1_line_1, R1_line_3, R1_line_6, R1_load_2)."""
+    L_sec = float(L_ms) / 1000.0
+    ACCEPT = (0.0, 0.028, L_sec)
+    RV.ACCEPT_L = ACCEPT
+    RD.ACCEPT_L = ACCEPT
+    C, p = context()
+    lib = load_lib('library_v23.json')
+    g18 = BL.g18
+    names = [n for n in C if n != 'R0']
+    out_rep = {}
+
+    # ---- Helper: single-call batch across ALL latencies in ACCEPT (+ optional multiple schedules) ----
+    def run_all_L(blocks):
+        """blocks: list of (cases, G3_array). Runs ALL blocks x ALL ACCEPT latencies in ONE sim_chunked call!"""
+        S_cat, G_cat, t1_cat, t2_cat, sl_map = [], [], [], [], {}
+        off = 0
+        for bi, (cases_i, G3_i) in enumerate(blocks):
+            m = len(cases_i)
+            for L in ACCEPT:
+                t1, t2 = RV.switch_arrays(cases_i, L)
+                S_cat += cases_i
+                G_cat.append(G3_i)
+                t1_cat.append(t1); t2_cat.append(t2)
+                sl_map[(bi, L)] = slice(off, off + m)
+                off += m
+        o = V21.sim_chunked(p, S_cat, np.concatenate(G_cat, axis=0),
+                            t_sw=(np.concatenate(t1_cat), np.concatenate(t2_cat)))
+        return o, sl_map
+
+    def score_deployed(o, sl_d, sl_c, rpk_ref, ref_rail, w_tv=5e-4):
+        """Objective minimizing deployed [R0, R1, R2] peak + ts + tv while keeping zero fails on BOTH deployed & [R0, R1, R0]."""
+        viol = 0.0; pk_score = 0.0; ts_score = 0.0; tv_score = 0.0
+        for L in ACCEPT:
+            sd = sl_d[L]
+            pk_d = o['peak_excl'][sd]
+            rpk = rpk_ref[L]
+            rail_cap = max(BL.RAIL_MAX, ref_rail[L] + 0.01)
+            loss_d = ((pk_d > LIMIT) & (rpk <= LIMIT)).mean()
+            ooe_d = (pk_d > LIMIT).mean() if (rpk > LIMIT).any() else 0.0
+            rail_d = max(0.0, float(o['rail_frac_surv'][sd].max()) - rail_cap)
+            bump_d = max(0.0, float(o['bump_r1'][sd].max()) - BL.BUMP_MAX) + max(0.0, float(o['bump_r2'][sd].max()) - BL.BUMP_MAX)
+            med_viol_d = max(0.0, float(np.median(pk_d)) / max(float(np.median(rpk)), 1e-12) - 1.0)
+            viol += 20.0 * loss_d + 10.0 * ooe_d + 10.0 * rail_d + 10.0 * bump_d + 5.0 * med_viol_d
+            if sl_c is not None:
+                sc = sl_c[L]
+                pk_c = o['peak_excl'][sc]
+                loss_c = ((pk_c > LIMIT) & (rpk <= LIMIT)).mean()
+                ooe_c = (pk_c > LIMIT).mean() if (rpk > LIMIT).any() else 0.0
+                rail_c = max(0.0, float(o['rail_frac_surv'][sc].max()) - rail_cap)
+                bump_c = max(0.0, float(o['bump_r1'][sc].max()) - BL.BUMP_MAX)
+                med_viol_c = max(0.0, float(np.median(pk_c)) / max(float(np.median(rpk)), 1e-12) - 1.0)
+                viol += 20.0 * loss_c + 10.0 * ooe_c + 10.0 * rail_c + 10.0 * bump_c + 5.0 * med_viol_c
+            wt = 1.5 if L == L_sec else 0.5
+            pk_score += wt * (0.5 * float(np.median(pk_d)) + 0.5 * float(pk_d.mean())) / LIMIT
+            ts_score += wt * 0.01 * float(o['ts'][sd].mean())
+            tv_score += wt * w_tv * float(o['tv'][sd].mean())
+        return 100.0 * viol + pk_score + ts_score + tv_score, viol
+
+    # =========================================================================
+    # Part A: (R1_runback_G2, R2_runback_G2) sequential + joint 12D polish
+    # =========================================================================
+    cases_g2 = V21.entry_cases(C, 'R1_runback_G2')
+    cases_g2_t = V21.stride(cases_g2, 120)
+    o_ref_g2, sl_ref_g2 = run_all_L([(cases_g2_t, np.array([[g18, g18, g18] for _ in cases_g2_t]))])
+    rpk_g2 = {L: o_ref_g2['peak_excl'][sl_ref_g2[(0, L)]] for L in ACCEPT}
+    ref_rail_g2 = {L: float(o_ref_g2['rail_frac_surv'][sl_ref_g2[(0, L)]].max()) for L in ACCEPT}
+
+    # A1: pre-screen 256 LHS + seeds for R1_runback_G2
+    pole_lib = load_lib('library_v2.json')
+    cands_r1g2 = np.concatenate([
+        np.stack([lib['R1_runback_G2'], lib['R2_runback_G2'], lib['R1d_G2'], g18, pole_lib['R1_runback_G2']]),
+        lhs_candidates(256, 20261210),
+    ], axis=0)
+    o_scr, sl_scr = run_all_L([(cases_g2_t, np.array([[g18, gk, gk] for _ in cases_g2_t])) for gk in cands_r1g2])
+    J_scr = np.array([score_deployed(o_scr, {L: sl_scr[(i, L)] for L in ACCEPT}, None, rpk_g2, ref_rail_g2, w_tv=1e-4)[0]
+                      for i in range(len(cands_r1g2))])
+    b_r1g2 = select_distinct_basins(cands_r1g2, J_scr, 2, min_dist=0.8)
+    RD.log(f'peak-polish Part A1 R1_runback_G2 screen ({len(cands_r1g2)} cands, {len(cases_g2_t)} cases): basins={b_r1g2}, best J={J_scr[b_r1g2[0]]:.4f}')
+
+    # 2-basin 6D CMA-ES for R1_runback_G2 (15 gens, single stacked call per gen)
+    best_r1g2 = (float(J_scr[b_r1g2[0]]), cands_r1g2[b_r1g2[0]].copy())
+    es_a1 = [CMA(NDIM, 20261211 + bi, sigma0=0.5, pop=16) for bi in range(2)]
+    lb_a1 = [seed_log_base(cands_r1g2[idx]) for idx in b_r1g2]
+    for gen in range(15):
+        X = [es.ask() for es in es_a1]
+        Gs = [theta_to_gains(lb_a1[bi], X[bi][m]) for bi in range(2) for m in range(16)]
+        blocks = [(cases_g2_t, np.array([[g18, gk, gk] for _ in cases_g2_t])) for gk in Gs] + \
+                 [(cases_g2_t, np.array([[g18, gk, g18] for _ in cases_g2_t])) for gk in Gs]
+        o, sl = run_all_L(blocks)
+        M = len(Gs)
+        for bi in range(2):
+            J = np.zeros(16)
+            for m in range(16):
+                idx = bi * 16 + m
+                J[m], _ = score_deployed(o, {L: sl[(idx, L)] for L in ACCEPT}, {L: sl[(M + idx, L)] for L in ACCEPT}, rpk_g2, ref_rail_g2, w_tv=1e-4)
+            es_a1[bi].tell(X[bi], J)
+            k = int(np.argmin(J))
+            if J[k] < best_r1g2[0]:
+                best_r1g2 = (float(J[k]), Gs[bi * 16 + k].copy())
+    r1_seed_cand = best_r1g2[1]
+    RD.log(f'peak-polish Part A1 done: best J={best_r1g2[0]:.4f} ({time.time() - T0:.0f}s)')
+
+    # A2: pre-screen R2_runback_G2 seeded from BOTH new R1_runback_G2, current R1, current R2, R1d_G2, R0 + 128 LHS
+    cands_r2g2 = np.concatenate([
+        np.stack([r1_seed_cand, lib['R1_runback_G2'], lib['R2_runback_G2'], lib['R1d_G2'], g18]),
+        lhs_candidates(128, 20261213),
+    ], axis=0)
+    o_r2s, sl_r2s = run_all_L([(cases_g2_t, np.array([[g18, r1_seed_cand, gk] for _ in cases_g2_t])) for gk in cands_r2g2])
+    J_r2s = np.array([score_deployed(o_r2s, {L: sl_r2s[(i, L)] for L in ACCEPT}, None, rpk_g2, ref_rail_g2, w_tv=1e-4)[0]
+                      for i in range(len(cands_r2g2))])
+    b_r2g2 = select_distinct_basins(cands_r2g2, J_r2s, 2, min_dist=0.8)
+    RD.log(f'peak-polish Part A2 R2_runback_G2 screen: basins={b_r2g2}, best J={J_r2s[b_r2g2[0]]:.4f}')
+    best_r2g2 = (float(J_r2s[b_r2g2[0]]), cands_r2g2[b_r2g2[0]].copy())
+    es_a2 = [CMA(NDIM, 20261214 + bi, sigma0=0.5, pop=16) for bi in range(2)]
+    lb_a2 = [seed_log_base(cands_r2g2[idx]) for idx in b_r2g2]
+    for gen in range(15):
+        X = [es.ask() for es in es_a2]
+        Gs = [theta_to_gains(lb_a2[bi], X[bi][m]) for bi in range(2) for m in range(16)]
+        o, sl = run_all_L([(cases_g2_t, np.array([[g18, r1_seed_cand, gk] for _ in cases_g2_t])) for gk in Gs])
+        for bi in range(2):
+            J = np.zeros(16)
+            for m in range(16):
+                idx = bi * 16 + m
+                J[m], _ = score_deployed(o, {L: sl[(idx, L)] for L in ACCEPT}, None, rpk_g2, ref_rail_g2, w_tv=1e-4)
+            es_a2[bi].tell(X[bi], J)
+            k = int(np.argmin(J))
+            if J[k] < best_r2g2[0]:
+                best_r2g2 = (float(J[k]), Gs[bi * 16 + k].copy())
+    r2_seed_cand = best_r2g2[1]
+    RD.log(f'peak-polish Part A2 done: best J={best_r2g2[0]:.4f} ({time.time() - T0:.0f}s)')
+
+    # A3: Joint 12D polish of (R1_runback_G2, R2_runback_G2) from BOTH (r1_seed_cand, r2_seed_cand) & current lib in parallel
+    starts_12 = [(r1_seed_cand, r2_seed_cand), (lib['R1_runback_G2'], lib['R2_runback_G2'])]
+    lb12_list = [np.concatenate([seed_log_base(s1).ravel(), seed_log_base(s2).ravel()]) for s1, s2 in starts_12]
+    es12_list = [CMA(2 * NDIM, 20261216 + bi, sigma0=0.4, pop=16) for bi in range(2)]
+    o0, sl0 = run_all_L([(cases_g2_t, np.array([[g18, s1, s2] for _ in cases_g2_t])) for s1, s2 in starts_12] +
+                        [(cases_g2_t, np.array([[g18, s1, g18] for _ in cases_g2_t])) for s1, _ in starts_12])
+    best_pair = (np.inf, r1_seed_cand.copy(), r2_seed_cand.copy())
+    for bi, (s1, s2) in enumerate(starts_12):
+        j0, _ = score_deployed(o0, {L: sl0[(bi, L)] for L in ACCEPT}, {L: sl0[(2 + bi, L)] for L in ACCEPT}, rpk_g2, ref_rail_g2, w_tv=1e-4)
+        if j0 < best_pair[0]:
+            best_pair = (float(j0), s1.copy(), s2.copy())
+    for gen in range(25):
+        X = [es.ask() for es in es12_list]
+        pairs = [(theta_to_gains(lb12_list[bi][:NDIM], x[:NDIM]), theta_to_gains(lb12_list[bi][NDIM:], x[NDIM:]))
+                 for bi in range(2) for x in X[bi]]
+        M = len(pairs)
+        blocks = [(cases_g2_t, np.array([[g18, g1, g2] for _ in cases_g2_t])) for g1, g2 in pairs] + \
+                 [(cases_g2_t, np.array([[g18, g1, g18] for _ in cases_g2_t])) for g1, _ in pairs]
+        o, sl = run_all_L(blocks)
+        for bi in range(2):
+            J = np.zeros(16)
+            for m in range(16):
+                idx = bi * 16 + m
+                J[m], _ = score_deployed(o, {L: sl[(idx, L)] for L in ACCEPT}, {L: sl[(M + idx, L)] for L in ACCEPT}, rpk_g2, ref_rail_g2, w_tv=1e-4)
+            es12_list[bi].tell(X[bi], J)
+            k = int(np.argmin(J))
+            if J[k] < best_pair[0]:
+                best_pair = (float(J[k]), pairs[bi * 16 + k][0].copy(), pairs[bi * 16 + k][1].copy())
+        if gen % 5 == 0 or gen == 24:
+            RD.log(f'  Part A3 joint12 gen {gen:2d}/25: best J={best_pair[0]:.4f} ({time.time() - T0:.0f}s)')
+
+    # Full verification check for (R1_runback_G2, R2_runback_G2)
+    _, cand_r1g2, cand_r2g2 = best_pair
+    o_b = RD.run(p, cases_g2, [[g18, lib['R1_runback_G2'], lib['R2_runback_G2']] for _ in cases_g2])
+    o_a = RD.run(p, cases_g2, [[g18, cand_r1g2, cand_r2g2] for _ in cases_g2])
+    trial = dict(lib); trial['R1_runback_G2'] = cand_r1g2; trial['R2_runback_G2'] = cand_r2g2
+    v_a = {L: verify_at(p, C, trial, ['R1_runback_G2', 'R2_runback_G2'], L) for L in ACCEPT}
+    fails_a = sum(len(fails_ex(C, nm, v_a[L][nm])) for nm in ('R1_runback_G2', 'R2_runback_G2') for L in ACCEPT)
+    bump_a = max(float(max(o_a[L]['bump_r1'].max(), o_a[L]['bump_r2'].max())) for L in ACCEPT)
+    med_b = float(np.median(o_b[L_sec]['peak_excl'])); med_a = float(np.median(o_a[L_sec]['peak_excl']))
+    mean_b = float(o_b[L_sec]['peak_excl'].mean()); mean_a = float(o_a[L_sec]['peak_excl'].mean())
+    in_b = float((o_b[L_sec]['peak_excl'] <= LIMIT).mean()); in_a = float((o_a[L_sec]['peak_excl'] <= LIMIT).mean())
+    ok_g2 = (fails_a == 0) and (bump_a <= BL.BUMP_MAX) and (in_a >= in_b - 1e-9) and ((0.5 * med_a + 0.5 * mean_a) < (0.5 * med_b + 0.5 * mean_b))
+    if ok_g2:
+        lib['R1_runback_G2'] = cand_r1g2; lib['R2_runback_G2'] = cand_r2g2
+    RD.log(f'peak-polish G2_runback {"ACCEPTED" if ok_g2 else "rejected"}: L98 med {med_b:.4e}->{med_a:.4e}, mean {mean_b:.4e}->{mean_a:.4e}, '
+           f'in {in_b:.3f}->{in_a:.3f}, fails={fails_a}, bump={bump_a:.3f}')
+    out_rep['G2_runback'] = dict(accepted=bool(ok_g2), L98_med=(med_b, med_a), L98_mean=(mean_b, mean_a), fails=fails_a, bump=bump_a)
+
+    # =========================================================================
+    # Part B: Peak & effort polish on R1_line_1, R1_line_3, R1_line_6, R1_load_2
+    # =========================================================================
+    part_b_targets = ['R1_line_1', 'R1_line_3', 'R1_line_6', 'R1_load_2']
+    cases_b = {nm: V21.entry_cases(C, nm) for nm in part_b_targets}
+    r2_of = {nm: BL.r2_name(cases_b[nm][0]) for nm in part_b_targets}
+    o_ref_b, sl_ref_b = run_all_L([(cases_b[nm], np.array([[g18, g18, g18] for _ in cases_b[nm]])) for nm in part_b_targets])
+    refs_b = {
+        nm: ({L: o_ref_b['peak_excl'][sl_ref_b[(i, L)]] for L in ACCEPT},
+             {L: float(o_ref_b['rail_frac_surv'][sl_ref_b[(i, L)]].max()) for L in ACCEPT})
+        for i, nm in enumerate(part_b_targets)
+    }
+
+    basins_b = {}
+    for idx_n, nm in enumerate(part_b_targets):
+        cands = np.concatenate([
+            np.stack([lib[nm], g18, pole_lib[nm], V21.SOFT_SEED, V21.VSOFT_SEED, V21.STIFF_SEED]),
+            lhs_candidates(256, 20261220 + idx_n),
+        ], axis=0)
+        r2n = r2_of[nm]; M = len(cands)
+        blocks = [(cases_b[nm], np.array([[g18, gk, lib[r2n]] for _ in cases_b[nm]])) for gk in cands] + \
+                 [(cases_b[nm], np.array([[g18, gk, g18] for _ in cases_b[nm]])) for gk in cands]
+        o, sl = run_all_L(blocks)
+        rpk, rrl = refs_b[nm]
+        J_s = np.array([score_deployed(o, {L: sl[(i, L)] for L in ACCEPT}, {L: sl[(M + i, L)] for L in ACCEPT}, rpk, rrl, w_tv=5e-4)[0]
+                        for i in range(M)])
+        picked = select_distinct_basins(cands, J_s, 2, min_dist=0.8)
+        basins_b[nm] = [cands[i].copy() for i in picked]
+        RD.log(f'peak-polish Part B screen {nm:12s}: basins={picked}, best J={J_s[picked[0]]:.4f}')
+
+    best_b = {nm: (np.inf, lib[nm].copy()) for nm in part_b_targets}
+    keys_b = [(nm, bi) for nm in part_b_targets for bi in range(2)]
+    es_b = {k: CMA(NDIM, 20261230 + i, sigma0=0.5, pop=16) for i, k in enumerate(keys_b)}
+    lb_b = {k: seed_log_base(basins_b[k[0]][k[1]]) for k in keys_b}
+    # Evaluate exact unperturbed seeds
+    init_items = [(nm, s0) for nm in part_b_targets for s0 in ([lib[nm]] + basins_b[nm])]
+    Mi = len(init_items)
+    o_i, sl_i = run_all_L(
+        [(cases_b[nm], np.array([[g18, s0, lib[r2_of[nm]]] for _ in cases_b[nm]])) for nm, s0 in init_items] +
+        [(cases_b[nm], np.array([[g18, s0, g18] for _ in cases_b[nm]])) for nm, s0 in init_items]
+    )
+    for idx, (nm, s0) in enumerate(init_items):
+        rpk, rrl = refs_b[nm]
+        j0, _ = score_deployed(o_i, {L: sl_i[(idx, L)] for L in ACCEPT}, {L: sl_i[(Mi + idx, L)] for L in ACCEPT}, rpk, rrl, w_tv=5e-4)
+        if j0 < best_b[nm][0]:
+            best_b[nm] = (float(j0), s0.copy())
+
+    for gen in range(35):
+        X = {k: es_b[k].ask() for k in keys_b}
+        eval_items = [(nm, bi, m, theta_to_gains(lb_b[(nm, bi)], X[(nm, bi)][m]))
+                      for nm in part_b_targets for bi in range(2) for m in range(16)]
+        M = len(eval_items)
+        blocks = [(cases_b[nm], np.array([[g18, gk, lib[r2_of[nm]]] for _ in cases_b[nm]])) for nm, _, _, gk in eval_items] + \
+                 [(cases_b[nm], np.array([[g18, gk, g18] for _ in cases_b[nm]])) for nm, _, _, gk in eval_items]
+        o, sl = run_all_L(blocks)
+        J_by_k = {k: np.zeros(16) for k in keys_b}
+        for idx, (nm, bi, m, gk) in enumerate(eval_items):
+            rpk, rrl = refs_b[nm]
+            j_val, _ = score_deployed(o, {L: sl[(idx, L)] for L in ACCEPT}, {L: sl[(M + idx, L)] for L in ACCEPT}, rpk, rrl, w_tv=5e-4)
+            J_by_k[(nm, bi)][m] = j_val
+            if j_val < best_b[nm][0]:
+                best_b[nm] = (float(j_val), gk.copy())
+        for k in keys_b:
+            es_b[k].tell(X[k], J_by_k[k])
+        if gen % 5 == 0 or gen == 34:
+            RD.log(f'  Part B gen {gen:2d}/35: ' + '  '.join(f'{nm}:{best_b[nm][0]:.4f}' for nm in part_b_targets) + f'  ({time.time() - T0:.0f}s)')
+
+    for nm in part_b_targets:
+        cand = best_b[nm][1]
+        r2n = r2_of[nm]
+        o_b = RD.run(p, cases_b[nm], [[g18, lib[nm], lib[r2n]] for _ in cases_b[nm]])
+        o_a = RD.run(p, cases_b[nm], [[g18, cand, lib[r2n]] for _ in cases_b[nm]])
+        trial = dict(lib); trial[nm] = cand
+        v_a = {L: verify_at(p, C, trial, [nm, r2n], L) for L in ACCEPT}
+        fails_a = sum(len(fails_ex(C, x, v_a[L][x])) for x in (nm, r2n) for L in ACCEPT)
+        bump_a = max(float(max(o_a[L]['bump_r1'].max(), o_a[L]['bump_r2'].max())) for L in ACCEPT)
+        med_b = float(np.median(o_b[L_sec]['peak_excl'])); med_a = float(np.median(o_a[L_sec]['peak_excl']))
+        mean_b = float(o_b[L_sec]['peak_excl'].mean()); mean_a = float(o_a[L_sec]['peak_excl'].mean())
+        tv_b = float(o_b[L_sec]['tv'].mean()); tv_a = float(o_a[L_sec]['tv'].mean())
+        in_b = float((o_b[L_sec]['peak_excl'] <= LIMIT).mean()); in_a = float((o_a[L_sec]['peak_excl'] <= LIMIT).mean())
+        ok = (fails_a == 0) and (bump_a <= BL.BUMP_MAX) and (in_a >= in_b - 1e-9) and ((0.5 * med_a + 0.5 * mean_a) < (0.5 * med_b + 0.5 * mean_b))
+        if ok:
+            lib[nm] = cand
+        RD.log(f'peak-polish {nm:12s} {"ACCEPTED" if ok else "rejected"}: L98 med {med_b:.4e}->{med_a:.4e}, mean {mean_b:.4e}->{mean_a:.4e}, '
+               f'tv {tv_b:.3f}->{tv_a:.3f}, in {in_b:.3f}->{in_a:.3f}, fails={fails_a}, bump={bump_a:.3f}')
+        out_rep[nm] = dict(accepted=bool(ok), L98_med=(med_b, med_a), L98_mean=(mean_b, mean_a), tv=(tv_b, tv_a), fails=fails_a, bump=bump_a)
+
+    # Final verification across ALL 62 entries at L = (0, 28, L_ms)
+    final = {f'{L * 1000:.0f}': verify_at(p, C, lib, names, L) for L in ACCEPT}
+    for Lk, v in final.items():
+        fx = {n: fails_ex(C, n, v[n]) for n in names if fails_ex(C, n, v[n])}
+        bmax = max(v[n]['bump_max'] for n in names if C[n]['regime'] != 'R1d')
+        RD.log(f'PEAK-POLISH FINAL L = {Lk} ms: failing {len(fx)} {fx}; bump max (non-R1d) {bmax:.3f}')
+
+    r = json.load(open('library_v23.json'))
+    for n in names:
+        r['entries'][n]['gains'] = lib[n].tolist()
+        r['entries'][n]['verify_delayed'] = {Lk: final[Lk][n] for Lk in final}
+    r['peak_polish'] = dict(L_ms=L_ms, targets=['R1_runback_G2', 'R2_runback_G2'] + part_b_targets,
+                            results=out_rep, runtime_s=time.time() - T0)
+    json.dump(r, open('library_v23.json', 'w'), indent=1)
+    json.dump(dict(results=out_rep, final=final), open('peak_polish.json', 'w'), indent=1)
+    RD.log(f'peak-polish done ({time.time() - T0:.0f}s)')
+
+
 if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--peak-polish', action='store_true')
+    ap.add_argument('--L_ms', type=float, default=98.0)
+    args = ap.parse_args()
+    if args.peak_polish:
+        peak_polish(args.L_ms)
+        raise SystemExit(0)
     C, p = context(); lib = load_lib('library_v22.json')
     RD.before_gains = {n: g.copy() for n, g in lib.items()}
     names = [n for n in C if n != 'R0']
