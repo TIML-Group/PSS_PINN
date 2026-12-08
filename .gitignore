@@ -58,3 +58,5 @@ era2_sched_pid/bus_30/gen_pid_*_hi.png
 era2_sched_pid/bus_30/gen_pid_*.svg
 era2_sched_pid/bus_30/gen_pid_cls_tmp.m
 era2_sched_pid/bus_30/gen_pid_overlay.png
+# era-2 case30_gen_pid (g12) scene-74 micro-fix session scratch
+era2_sched_pid/bus_30_g12/_s74_*
