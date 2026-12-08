@@ -8657,14 +8657,14 @@
    "family": "load",
    "gains": [
     [
-     0.23575456445287704,
-     17.652445460107447,
-     0.014036452153244346
+     0.10829613222303044,
+     31.18229953670598,
+     0.03447493267787548
     ],
     [
-     715.749844196859,
-     2.66279087218184,
-     8.713285641096023
+     434.71478657726493,
+     1.8655906987348527,
+     40.52236051491324
     ],
     [
      0.0,
@@ -8832,6 +8832,11 @@
    },
    "repair_delayed": {
     "accepted": true
+   },
+   "s74_polish": {
+    "accepted": true,
+    "L0_s74_before": 0.004916142084735675,
+    "note": "library-level any-entry rescue for scene-74 (te=755); own-class ver-grid + rescue gates pass; see peak_polish.json results and wiki log 2026-12-08"
    }
   },
   "R1_load_21": {

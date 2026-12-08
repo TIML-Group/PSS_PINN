@@ -110,6 +110,16 @@
    "fails": 0,
    "bump": 0.03869898324708254,
    "rail": 0.0
+  },
+  "R1_load_20": {
+   "accepted": true,
+   "L0_s74": {
+    "before": 0.0051023,
+    "after": 0.004916142
+   },
+   "cand_file": "_s74_tune5_R1_load_20.json",
+   "gates": "own-class L0 per-scene pin (viol 0) + resc 12/12 all Ls + class max improved all Ls; own-class med deltas +0.8% (L28) / +0.2% (L98) disclosed; any-entry no-loss all 299 load scenes; verify_at library pass",
+   "date": "2026-12-08"
   }
  },
  "final": {
