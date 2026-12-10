@@ -1,0 +1,37 @@
+{
+ "ckpt": "ident_ckpt_trunk/cls_learned_A.pt",
+ "trunk": "A",
+ "params": 143613,
+ "L_ms": 97.5,
+ "reps": 100,
+ "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+ "torch": "2.12.0.dev20260408+cu128",
+ "B1": {
+  "stage_gather_ms": 0.07134996121749282,
+  "stage_featurize_ms": 0.2458500093780458,
+  "stage_mlp_ms": 1.04010000359267,
+  "stage_lookup_ms": 0.0564999645575881,
+  "stage_pid_update_ms": 0.4144500126130879,
+  "eager_mean_ms": 3.3206220087595284,
+  "eager_median_ms": 3.14024998806417,
+  "eager_p90_ms": 4.045209928881377,
+  "graph_mean_ms": 0.13714600005187094,
+  "graph_median_ms": 0.14030002057552338,
+  "graph_p90_ms": 0.17602995503693822,
+  "graph_maxdiff": 0.0
+ },
+ "B256": {
+  "stage_gather_ms": 0.12844998855143785,
+  "stage_featurize_ms": 0.33299997448921204,
+  "stage_mlp_ms": 2.2298499825410545,
+  "stage_lookup_ms": 0.06690004374831915,
+  "stage_pid_update_ms": 0.45644998317584395,
+  "eager_mean_ms": 3.2815360033418983,
+  "eager_median_ms": 3.1694499775767326,
+  "eager_p90_ms": 3.775099979247898,
+  "graph_mean_ms": 3.3513909997418523,
+  "graph_median_ms": 2.6025500264950097,
+  "graph_p90_ms": 3.2217799685895443,
+  "graph_maxdiff": 0.0
+ }
+}
