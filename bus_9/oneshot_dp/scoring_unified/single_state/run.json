@@ -1,0 +1,25 @@
+{
+ "args": {
+  "ctrl": "single",
+  "meas": "state",
+  "policy": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_9\\oneshot_dp\\cl_l3\\policy.pt",
+  "head": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_9\\oneshot_dp\\run_teacher_v3_novmask\\head.pt",
+  "L": 0.03,
+  "period": 0.05,
+  "t_wd": 1.0,
+  "rail": 1.0,
+  "split": "test",
+  "batch": 256,
+  "out": "bus_9\\oneshot_dp\\scoring_unified\\single_state"
+ },
+ "seconds": 19.410216569900513,
+ "n": 499,
+ "in_band_fault": 0.9979959919839679,
+ "in_band_run": 0.8577154308617234,
+ "needy_run": 256,
+ "rescue_run": 0.73046875,
+ "harmed_run": 2,
+ "peak_med": 0.0025591254234313965,
+ "max_u_ctrl": 0.8481040000915527,
+ "max_pm_dev": 0.43504929542541504
+}

@@ -1,0 +1,28 @@
+{
+ "args": {
+  "out": "bus_9\\oneshot_dp\\cl_l0.7",
+  "cache": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_9\\oneshot_dp\\cl_cache\\cache.pt",
+  "init": "C:\\Users\\rnoor\\Documents\\PSS_PINN\\bus_9\\oneshot_dp\\run_teacher_v3_novmask\\head.pt",
+  "lam": 0.7,
+  "epochs": 20,
+  "lr": 0.0005,
+  "batch": 512,
+  "t_wd": 1.0,
+  "post": 1.5,
+  "seed": 0,
+  "max_batches": 0
+ },
+ "best_epoch": 19,
+ "init_val": {
+  "rescue": 0.6466993093490601,
+  "harmed": 40,
+  "score": 0.5977995538478376
+ },
+ "best_val": {
+  "epoch": 19,
+  "loss": 0.05397936076458011,
+  "rescue": 0.9792176485061646,
+  "harmed": 0,
+  "score": 0.9792176485061646
+ }
+}

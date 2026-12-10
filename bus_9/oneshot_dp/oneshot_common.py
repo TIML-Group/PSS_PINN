@@ -83,9 +83,9 @@ class OneShotHead(nn.Module):
     """Encoder output -> bounded dP (3). Input = [z, p, alpha, x0], the same
     context the cascade head reads, minus the rollout excursion features."""
 
-    def __init__(self, hidden_in=128, hidden=128, layers=2, dp_max=1.0):
+    def __init__(self, hidden_in=128, hidden=128, layers=2, dp_max=1.0, extra_in=0):
         super().__init__()
-        d_in = hidden_in + N_CLASS + 1 + 9
+        d_in = hidden_in + N_CLASS + 1 + 9 + extra_in
         net, d = [], d_in
         for _ in range(layers):
             net += [nn.Linear(d, hidden), nn.Tanh()]
