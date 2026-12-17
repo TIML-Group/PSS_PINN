@@ -1,0 +1,118 @@
+{
+ "L_ms": 161.0,
+ "config_acc": 0.993,
+ "abstain_count": 7,
+ "c8_audits": {
+  "gen": {
+   "n": 362,
+   "n_reach": 362,
+   "in_env": {
+    "R0": 1.0,
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "in_env_reach": {
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "rescue_gap_reach": 0.0,
+   "rescue_eq_oracle_reach": true,
+   "rescue_ge_R0": true,
+   "med_peak": {
+    "R0": 1.1036342219272743e-05,
+    "scheduled": 9.723451762533308e-06,
+    "oracle": 1.0828926289230267e-05
+   },
+   "peak_gap_pct_vs_oracle": -10.208533119265862,
+   "peak_le_10pct_oracle": true,
+   "near_limit_004_005": {
+    "scheduled": 0,
+    "oracle": 0
+   }
+  },
+  "load": {
+   "n": 309,
+   "n_reach": 309,
+   "in_env": {
+    "R0": 1.0,
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "in_env_reach": {
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "rescue_gap_reach": 0.0,
+   "rescue_eq_oracle_reach": true,
+   "rescue_ge_R0": true,
+   "med_peak": {
+    "R0": 7.722955351652239e-05,
+    "scheduled": 7.722955351652239e-05,
+    "oracle": 7.722955351652239e-05
+   },
+   "peak_gap_pct_vs_oracle": 0.0,
+   "peak_le_10pct_oracle": true,
+   "near_limit_004_005": {
+    "scheduled": 0,
+    "oracle": 0
+   }
+  },
+  "line": {
+   "n": 329,
+   "n_reach": 329,
+   "in_env": {
+    "R0": 1.0,
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "in_env_reach": {
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "rescue_gap_reach": 0.0,
+   "rescue_eq_oracle_reach": true,
+   "rescue_ge_R0": true,
+   "med_peak": {
+    "R0": 7.700247792696846e-05,
+    "scheduled": 7.700247792696846e-05,
+    "oracle": 7.700247792696846e-05
+   },
+   "peak_gap_pct_vs_oracle": 0.0,
+   "peak_le_10pct_oracle": true,
+   "near_limit_004_005": {
+    "scheduled": 0,
+    "oracle": 0
+   }
+  },
+  "all": {
+   "n": 1000,
+   "n_reach": 1000,
+   "in_env": {
+    "R0": 1.0,
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "in_env_reach": {
+    "scheduled": 1.0,
+    "oracle": 1.0
+   },
+   "rescue_gap_reach": 0.0,
+   "rescue_eq_oracle_reach": true,
+   "rescue_ge_R0": true,
+   "med_peak": {
+    "R0": 5.204247118972827e-05,
+    "scheduled": 5.204247118972827e-05,
+    "oracle": 5.204247118972827e-05
+   },
+   "peak_gap_pct_vs_oracle": 0.0,
+   "peak_le_10pct_oracle": true,
+   "near_limit_004_005": {
+    "scheduled": 0,
+    "oracle": 0
+   }
+  }
+ },
+ "c8_all_pass": true,
+ "rowA_ref": null,
+ "rowB_ref": null
+}
